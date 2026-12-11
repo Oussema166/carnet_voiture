@@ -2,6 +2,10 @@
 
 Application Flutter (Android / iOS) pour gérer le carnet de la voiture : véhicules, entretien, constat amiable, SOS, budget et documents.
 
+> **Nouveau dans l'équipe ? Commencez ici → [docs/GUIDE_DEMARRAGE.md](docs/GUIDE_DEMARRAGE.md)**
+>
+> Base de données (16 tables déjà créées) → [docs/schema-base.md](docs/schema-base.md)
+
 ## Versions à utiliser (identiques pour toute l'équipe)
 
 | Outil | Version |
