@@ -199,8 +199,8 @@ class ContactUrgenceRepository {
 ```
 
 ### Tester sa logique sans téléphone
-Copiez le modèle de `test/core/app_database_test.dart` : la fonction `ouvrirBaseDeTest()` ouvre une
-base vide en mémoire avec le vrai schéma. Lancez avec `flutter test`.
+Utilisez `ouvrirBaseDeTest()` de `test/helpers/base_memoire.dart` : elle ouvre une
+base vide en mémoire avec le vrai schéma (exemple : `test/features/entretien/`). Lancez avec `flutter test`.
 
 ### Ajouter un package
 `flutter pub add <nom_du_package>` → cela modifie `pubspec.yaml` **et** `pubspec.lock` :
