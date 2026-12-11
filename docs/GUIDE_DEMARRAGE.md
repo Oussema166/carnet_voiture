@@ -210,6 +210,11 @@ commitez les deux fichiers.
 Copiez `.env.example` en `.env` et mettez-y les clés reçues **en privé**. Le fichier `.env`
 n'est jamais envoyé sur GitHub. Ne collez jamais une clé directement dans le code.
 
+### Se faire aider par Claude
+Le fichier **[CLAUDE.md](../CLAUDE.md)** contient tout le contexte du projet (schéma, conventions,
+exemples de code). Sur claude.ai : copiez tout son contenu au début d'une nouvelle conversation,
+puis présentez-vous (« Je suis Arwa, module Budget… »). Avec Claude Code, il est lu automatiquement.
+
 ---
 
 ## Étape 6 — Le travail au quotidien
