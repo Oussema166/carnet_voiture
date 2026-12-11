@@ -1,17 +1,8 @@
-import 'package:carnet_voiture/core/database/app_database.dart';
 import 'package:carnet_voiture/core/database/tables.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// Ouvre une base vide en mémoire, avec exactement le même schéma que l'app.
-/// À réutiliser dans vos propres tests de repository.
-Future<Database> ouvrirBaseDeTest() {
-  sqfliteFfiInit();
-  return databaseFactoryFfi.openDatabase(
-    inMemoryDatabasePath,
-    options: AppDatabase.options,
-  );
-}
+import '../helpers/base_memoire.dart';
 
 int? firstIntValue(List<Map<String, Object?>> l) =>
     l.isEmpty ? null : l.first.values.first as int?;
