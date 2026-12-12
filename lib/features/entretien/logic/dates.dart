@@ -11,9 +11,11 @@ DateTime jourSeul(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// Nombre de jours entre deux dates (sans tenir compte de l'heure).
 /// Positif si [a] est après [de].
-int joursEntre(DateTime de, DateTime a) => DateTime.utc(a.year, a.month, a.day)
-    .difference(DateTime.utc(de.year, de.month, de.day))
-    .inDays;
+int joursEntre(DateTime de, DateTime a) => DateTime.utc(
+  a.year,
+  a.month,
+  a.day,
+).difference(DateTime.utc(de.year, de.month, de.day)).inDays;
 
 /// Ajoute [mois] à une date en restant dans le bon mois :
 /// 31/01 + 1 mois = 28/02 (ou 29/02 les années bissextiles).

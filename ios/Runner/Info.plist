@@ -45,5 +45,9 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>La caméra est utilisée pour scanner le compteur et les documents du véhicule.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Accès à la galerie pour importer les photos de documents.</string>
 </dict>
 </plist>

@@ -119,19 +119,21 @@ class _EcheanceFormScreenState extends State<EcheanceFormScreen> {
         );
       } else {
         final e = widget.echeance!;
-        await widget.repository.modifier(Echeance(
-          id: e.id,
-          vehiculeId: e.vehiculeId,
-          typeEcheanceId: _type!.id,
-          dateEcheance: _date,
-          kmEcheance: km,
-          intervalleMois: _entier(_intervalleMois),
-          intervalleKm: _entier(_intervalleKm),
-          delaisRappel: rappels,
-          statut: e.statut,
-          note: _note.text,
-          googleEventId: e.googleEventId,
-        ));
+        await widget.repository.modifier(
+          Echeance(
+            id: e.id,
+            vehiculeId: e.vehiculeId,
+            typeEcheanceId: _type!.id,
+            dateEcheance: _date,
+            kmEcheance: km,
+            intervalleMois: _entier(_intervalleMois),
+            intervalleKm: _entier(_intervalleKm),
+            delaisRappel: rappels,
+            statut: e.statut,
+            note: _note.text,
+            googleEventId: e.googleEventId,
+          ),
+        );
       }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -186,8 +188,10 @@ class _EcheanceFormScreenState extends State<EcheanceFormScreen> {
               validator: (t) => t == null ? 'Choisissez un type' : null,
             ),
             const SizedBox(height: 24),
-            Text('Limite (date et/ou kilométrage)',
-                style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              'Limite (date et/ou kilométrage)',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             InkWell(
               onTap: _choisirDate,
@@ -228,8 +232,10 @@ class _EcheanceFormScreenState extends State<EcheanceFormScreen> {
                 ),
               ),
             const SizedBox(height: 24),
-            Text('Récurrence (pour créer la suivante automatiquement)',
-                style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              'Récurrence (pour créer la suivante automatiquement)',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -272,7 +278,8 @@ class _EcheanceFormScreenState extends State<EcheanceFormScreen> {
                     label: Text(j == 0 ? 'Jour J' : 'J-$j'),
                     selected: _rappels.contains(j),
                     onSelected: (oui) => setState(
-                        () => oui ? _rappels.add(j) : _rappels.remove(j)),
+                      () => oui ? _rappels.add(j) : _rappels.remove(j),
+                    ),
                   ),
               ],
             ),

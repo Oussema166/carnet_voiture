@@ -30,8 +30,9 @@ class ClotureScreen extends StatefulWidget {
 
 class _ClotureScreenState extends State<ClotureScreen> {
   final _form = GlobalKey<FormState>();
-  late final _km =
-      TextEditingController(text: widget.kmActuel?.toString() ?? '');
+  late final _km = TextEditingController(
+    text: widget.kmActuel?.toString() ?? '',
+  );
   final _montant = TextEditingController();
   final _prestataire = TextEditingController();
   final _note = TextEditingController();
@@ -82,7 +83,8 @@ class _ClotureScreenState extends State<ClotureScreen> {
         prestataire: _prestataire.text,
         note: _note.text,
       );
-      if (mounted) Navigator.pop<ResultatCloture>(context, (suivante: suivante));
+      if (mounted)
+        Navigator.pop<ResultatCloture>(context, (suivante: suivante));
     } catch (e) {
       if (!mounted) return;
       setState(() => _enregistrement = false);
@@ -93,8 +95,11 @@ class _ClotureScreenState extends State<ClotureScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final prochaine = calculerProchaine(widget.echeance,
-        dateFaite: _date, kmFait: _kmSaisi);
+    final prochaine = calculerProchaine(
+      widget.echeance,
+      dateFaite: _date,
+      kmFait: _kmSaisi,
+    );
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -130,8 +135,9 @@ class _ClotureScreenState extends State<ClotureScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _montant,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
@@ -141,9 +147,8 @@ class _ClotureScreenState extends State<ClotureScreen> {
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.payments_outlined),
               ),
-              validator: (v) => (v != null &&
-                      v.trim().isNotEmpty &&
-                      _montantSaisi == null)
+              validator: (v) =>
+                  (v != null && v.trim().isNotEmpty && _montantSaisi == null)
                   ? 'Montant invalide'
                   : null,
             ),
@@ -173,16 +178,21 @@ class _ClotureScreenState extends State<ClotureScreen> {
                   prochaine == null ? Icons.info_outline : Icons.autorenew,
                   color: theme.colorScheme.primary,
                 ),
-                title: Text(prochaine == null
-                    ? 'Pas de récurrence'
-                    : 'Prochaine échéance créée automatiquement'),
-                subtitle: Text(prochaine == null
-                    ? 'Aucune nouvelle échéance ne sera créée.'
-                    : [
-                        if (prochaine.date != null)
-                          'le ${formatDate(prochaine.date!)}',
-                        if (prochaine.km != null) 'à ${formatKm(prochaine.km!)}',
-                      ].join(' ou ')),
+                title: Text(
+                  prochaine == null
+                      ? 'Pas de récurrence'
+                      : 'Prochaine échéance créée automatiquement',
+                ),
+                subtitle: Text(
+                  prochaine == null
+                      ? 'Aucune nouvelle échéance ne sera créée.'
+                      : [
+                          if (prochaine.date != null)
+                            'le ${formatDate(prochaine.date!)}',
+                          if (prochaine.km != null)
+                            'à ${formatKm(prochaine.km!)}',
+                        ].join(' ou '),
+                ),
               ),
             ),
             const SizedBox(height: 24),

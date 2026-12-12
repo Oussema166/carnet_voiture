@@ -60,18 +60,18 @@ class Echeance {
   final String? googleEventId;
 
   Echeance avecStatut(StatutEcheance nouveau) => Echeance(
-        id: id,
-        vehiculeId: vehiculeId,
-        typeEcheanceId: typeEcheanceId,
-        dateEcheance: dateEcheance,
-        kmEcheance: kmEcheance,
-        intervalleMois: intervalleMois,
-        intervalleKm: intervalleKm,
-        delaisRappel: delaisRappel,
-        statut: nouveau,
-        note: note,
-        googleEventId: googleEventId,
-      );
+    id: id,
+    vehiculeId: vehiculeId,
+    typeEcheanceId: typeEcheanceId,
+    dateEcheance: dateEcheance,
+    kmEcheance: kmEcheance,
+    intervalleMois: intervalleMois,
+    intervalleKm: intervalleKm,
+    delaisRappel: delaisRappel,
+    statut: nouveau,
+    note: note,
+    googleEventId: googleEventId,
+  );
 
   Map<String, Object?> toMap() {
     final date = dateEcheance;
@@ -100,8 +100,8 @@ class Echeance {
       kmEcheance: m['kmEcheance'] as int?,
       intervalleMois: m['intervalleMois'] as int?,
       intervalleKm: m['intervalleKm'] as int?,
-      delaisRappel:
-          (jsonDecode(m['delaisRappel'] as String) as List).cast<int>(),
+      delaisRappel: (jsonDecode(m['delaisRappel'] as String) as List)
+          .cast<int>(),
       statut: StatutEcheance.depuisCode(m['statut'] as String),
       note: m['note'] as String?,
       googleEventId: m['googleEventId'] as String?,

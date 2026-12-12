@@ -9,18 +9,18 @@ class StatutBadge extends StatelessWidget {
   final StatutEcheance statut;
 
   static Color couleur(StatutEcheance s) => switch (s) {
-        StatutEcheance.enRetard => Colors.red.shade700,
-        StatutEcheance.bientot => Colors.orange.shade800,
-        StatutEcheance.aJour => Colors.green.shade700,
-        StatutEcheance.faite => Colors.blueGrey,
-      };
+    StatutEcheance.enRetard => Colors.red.shade700,
+    StatutEcheance.bientot => Colors.orange.shade800,
+    StatutEcheance.aJour => Colors.green.shade700,
+    StatutEcheance.faite => Colors.blueGrey,
+  };
 
   static IconData icone(StatutEcheance s) => switch (s) {
-        StatutEcheance.enRetard => Icons.error_outline,
-        StatutEcheance.bientot => Icons.schedule,
-        StatutEcheance.aJour => Icons.check_circle_outline,
-        StatutEcheance.faite => Icons.task_alt,
-      };
+    StatutEcheance.enRetard => Icons.error_outline,
+    StatutEcheance.bientot => Icons.schedule,
+    StatutEcheance.aJour => Icons.check_circle_outline,
+    StatutEcheance.faite => Icons.task_alt,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +39,10 @@ class StatutBadge extends StatelessWidget {
           Text(
             statut.libelle,
             style: TextStyle(
-                color: c, fontSize: 12, fontWeight: FontWeight.w600),
+              color: c,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),

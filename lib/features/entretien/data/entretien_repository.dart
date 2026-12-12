@@ -16,8 +16,8 @@ class EntretienRepository {
   EntretienRepository({
     Future<Database> Function()? ouvrirBase,
     DateTime Function()? maintenant,
-  })  : _ouvrirBase = ouvrirBase ?? (() => AppDatabase.instance.database),
-        _maintenant = maintenant ?? DateTime.now;
+  }) : _ouvrirBase = ouvrirBase ?? (() => AppDatabase.instance.database),
+       _maintenant = maintenant ?? DateTime.now;
 
   final Future<Database> Function() _ouvrirBase;
 
@@ -53,18 +53,22 @@ class EntretienRepository {
   }
 
   Future<Map<String, int>> _kmParVehicule(DatabaseExecutor db) async {
-    final lignes =
-        await db.query(Tables.vehicule, columns: ['id', 'kilometrageActuel']);
+    final lignes = await db.query(
+      Tables.vehicule,
+      columns: ['id', 'kilometrageActuel'],
+    );
     return {
       for (final l in lignes) l['id'] as String: l['kilometrageActuel'] as int,
     };
   }
 
   Future<int?> _kmVehicule(DatabaseExecutor db, String vehiculeId) async {
-    final l = await db.query(Tables.vehicule,
-        columns: ['kilometrageActuel'],
-        where: 'id = ?',
-        whereArgs: [vehiculeId]);
+    final l = await db.query(
+      Tables.vehicule,
+      columns: ['kilometrageActuel'],
+      where: 'id = ?',
+      whereArgs: [vehiculeId],
+    );
     return l.isEmpty ? null : l.first['kilometrageActuel'] as int;
   }
 
@@ -93,11 +97,19 @@ class EntretienRepository {
     final resultat = <Echeance>[];
     for (final ligne in lignes) {
       var e = Echeance.fromMap(ligne);
-      final s = statutActuel(e, kmActuel: km[e.vehiculeId], aujourdhui: aujourdhui);
+      final s = statutActuel(
+        e,
+        kmActuel: km[e.vehiculeId],
+        aujourdhui: aujourdhui,
+      );
       if (s != e.statut) {
         e = e.avecStatut(s);
-        batch.update(Tables.echeance, {'statut': s.code},
-            where: 'id = ?', whereArgs: [e.id]);
+        batch.update(
+          Tables.echeance,
+          {'statut': s.code},
+          where: 'id = ?',
+          whereArgs: [e.id],
+        );
         aMettreAJour++;
       }
       if (statut == null || e.statut == statut) resultat.add(e);
@@ -184,8 +196,12 @@ class EntretienRepository {
       note: _texteOuNull(e.note),
       googleEventId: e.googleEventId,
     );
-    final n = await db.update(Tables.echeance, aJour.toMap(),
-        where: 'id = ?', whereArgs: [e.id]);
+    final n = await db.update(
+      Tables.echeance,
+      aJour.toMap(),
+      where: 'id = ?',
+      whereArgs: [e.id],
+    );
     if (n == 0) throw StateError('Échéance introuvable.');
     return aJour;
   }
@@ -214,8 +230,11 @@ class EntretienRepository {
   }) async {
     final db = await _ouvrirBase();
     return db.transaction((txn) async {
-      final l = await txn
-          .query(Tables.echeance, where: 'id = ?', whereArgs: [echeanceId]);
+      final l = await txn.query(
+        Tables.echeance,
+        where: 'id = ?',
+        whereArgs: [echeanceId],
+      );
       if (l.isEmpty) throw StateError('Échéance introuvable.');
       final e = Echeance.fromMap(l.first);
       if (e.statut == StatutEcheance.faite) {
@@ -232,8 +251,12 @@ class EntretienRepository {
         'prestataire': _texteOuNull(prestataire),
         'note': _texteOuNull(note),
       });
-      await txn.update(Tables.echeance, {'statut': StatutEcheance.faite.code},
-          where: 'id = ?', whereArgs: [e.id]);
+      await txn.update(
+        Tables.echeance,
+        {'statut': StatutEcheance.faite.code},
+        where: 'id = ?',
+        whereArgs: [e.id],
+      );
 
       // TODO(intégration semaine 7) : créer la Dépense correspondante (Arwa)
       // et un ReleveKilometrique source 'intervention' (Maram).

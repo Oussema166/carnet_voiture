@@ -85,7 +85,11 @@ class AppDatabase {
     await batch.commit(noResult: true);
   }
 
-  static Future<void> _onUpgrade(Database db, int ancienne, int nouvelle) async {
+  static Future<void> _onUpgrade(
+    Database db,
+    int ancienne,
+    int nouvelle,
+  ) async {
     // Exemple pour une future version 2 :
     // if (ancienne < 2) {
     //   await db.execute('ALTER TABLE Vehicule ADD COLUMN couleur TEXT');
