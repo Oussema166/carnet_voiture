@@ -5,12 +5,17 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/tables.dart';
 import '../logic/enums.dart';
 import '../models/document.dart';
+import '../services/image_compressor.dart';
 
 class DocumentRepository {
-  DocumentRepository({Future<Database> Function()? ouvrirBase})
-      : _ouvrirBase = ouvrirBase ?? (() => AppDatabase.instance.database);
+  DocumentRepository({
+    Future<Database> Function()? ouvrirBase,
+    ImageCompressor? imageCompressor,
+  })  : _ouvrirBase = ouvrirBase ?? (() => AppDatabase.instance.database),
+        _imageCompressor = imageCompressor ?? ImageCompressor();
 
   final Future<Database> Function() _ouvrirBase;
+  final ImageCompressor _imageCompressor;
   static const _uuid = Uuid();
 
   Future<List<DocumentVehicule>> documents({
@@ -48,6 +53,9 @@ class DocumentRepository {
     String? echeanceId,
     String? urlCloud,
   }) async {
+    if (titre.trim().isEmpty) {
+      throw ArgumentError('Le titre du document est obligatoire.');
+    }
     final db = await _ouvrirBase();
     final document = DocumentVehicule(
       id: _uuid.v4(),
@@ -65,19 +73,47 @@ class DocumentRepository {
   }
 
   Future<DocumentVehicule> modifier(DocumentVehicule document) async {
+    if (document.titre.trim().isEmpty) {
+      throw ArgumentError('Le titre du document est obligatoire.');
+    }
     final db = await _ouvrirBase();
-    final count = await db.update(
-      Tables.document,
-      document.toMap(),
-      where: 'id = ?',
-      whereArgs: [document.id],
-    );
-    if (count == 0) throw StateError('Document introuvable.');
-    return document;
+    final normalizedDocument = document.copyWithTitle(document.titre.trim());
+    late final List<String> removedPaths;
+    await db.transaction((txn) async {
+      final previous = await txn.query(
+        Tables.document,
+        where: 'id = ?',
+        whereArgs: [document.id],
+        limit: 1,
+      );
+      if (previous.isEmpty) throw StateError('Document introuvable.');
+      final existing = DocumentVehicule.fromMap(previous.single);
+      await txn.update(
+        Tables.document,
+        normalizedDocument.toMap(),
+        where: 'id = ?',
+        whereArgs: [document.id],
+      );
+      removedPaths = existing.cheminsFichiers
+          .where((path) => !normalizedDocument.cheminsFichiers.contains(path))
+          .toList();
+    });
+    for (final path in removedPaths) {
+      await _imageCompressor.deleteGenerated(path);
+    }
+    return normalizedDocument;
   }
 
   Future<void> supprimer(String id) async {
     final db = await _ouvrirBase();
-    await db.delete(Tables.document, where: 'id = ?', whereArgs: [id]);
+    final document = await this.document(id);
+    if (document == null) return;
+    final deleted = await db.transaction((txn) async {
+      return txn.delete(Tables.document, where: 'id = ?', whereArgs: [id]);
+    });
+    if (deleted == 0) return;
+    for (final path in document.cheminsFichiers) {
+      await _imageCompressor.deleteGenerated(path);
+    }
   }
 }

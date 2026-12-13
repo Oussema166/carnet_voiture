@@ -5,6 +5,14 @@ import 'package:carnet_voiture/features/vehicules/models/releve_kilometrique.dar
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('parse les groupements et chiffres arabes sans accepter les décimales',
+      () {
+    expect(MileageLogic.parseMileage('52 350'), 52350);
+    expect(MileageLogic.parseMileage('٥٢ ٣٥٠'), 52350);
+    expect(MileageLogic.parseMileage('52.350'), isNull);
+    expect(MileageLogic.parseMileage('-100'), isNull);
+  });
+
   test('calcule le rythme moyen sur 90 jours', () {
     final readings = [
       ReleveKilometrique(

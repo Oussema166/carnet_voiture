@@ -9,6 +9,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../../core/localization/app_strings.dart';
 import '../data/vehicule_repository.dart';
 import '../logic/enums.dart';
+import '../logic/mileage_logic.dart';
 import '../models/vehicule.dart';
 import '../services/image_compressor.dart';
 import '../services/vin_service.dart';
@@ -162,7 +163,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final mileage = int.tryParse(_mileage.text) ?? 0;
+    final mileage = MileageLogic.parseMileage(_mileage.text) ?? 0;
     if (mileage < 0) return;
     try {
       if (widget.vehicle == null) {
@@ -207,6 +208,13 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
       } else {
         rethrow;
       }
+      return;
+    } on FileSystemException {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final warning = AppStrings.of(context).t('file_cleanup_warning');
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(warning)));
       return;
     }
     if (mounted) Navigator.pop(context);
@@ -342,7 +350,7 @@ class _VehicleFormScreenState extends State<VehicleFormScreen> {
                     : strings.t('mileage_edit_hint'),
               ),
               validator: (value) {
-                final km = int.tryParse(value ?? '');
+                final km = MileageLogic.parseMileage(value);
                 return km == null || km < 0
                     ? strings.t('mileage_positive')
                     : null;

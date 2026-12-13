@@ -61,8 +61,8 @@ void main() {
         dateEcheance: DateTime(2026, 12, 20));
 
     final v1 = await repo.echeances(vehiculeId: 'v1');
-    expect(v1.map((e) => e.typeEcheanceId),
-        ['type_vignette', 'type_assurance']);
+    expect(
+        v1.map((e) => e.typeEcheanceId), ['type_vignette', 'type_assurance']);
     expect(v1.first.statut, StatutEcheance.enRetard);
 
     final bientot = await repo.echeances(statut: StatutEcheance.bientot);
@@ -142,6 +142,47 @@ void main() {
       expect(historique.single.kilometrage, 85200);
       expect(historique.single.typeLibelle, 'Vidange');
       expect(historique.single.vehiculeNom, 'Véhicule v1');
+      final readings = await db.query(
+        Tables.releveKilometrique,
+        where: 'vehiculeId = ?',
+        whereArgs: ['v1'],
+      );
+      expect(readings.single['source'], 'intervention');
+      expect(readings.single['kilometrage'], 85200);
+      final vehicle = await db.query(
+        Tables.vehicule,
+        columns: ['kilometrageActuel'],
+        where: 'id = ?',
+        whereArgs: ['v1'],
+      );
+      expect(vehicle.single['kilometrageActuel'], 85200);
+    });
+
+    test('l’intervention ne fait pas baisser le kilométrage courant', () async {
+      final e = await repo.creer(
+        vehiculeId: 'v1',
+        typeEcheanceId: 'type_autre',
+        dateEcheance: DateTime(2026, 12, 20),
+      );
+      await repo.cloturer(
+        e.id,
+        date: DateTime(2026, 12, 11),
+        kilometrage: 84000,
+      );
+      final vehicle = await db.query(
+        Tables.vehicule,
+        columns: ['kilometrageActuel'],
+        where: 'id = ?',
+        whereArgs: ['v1'],
+      );
+      expect(vehicle.single['kilometrageActuel'], 85000);
+      final readings = await db.query(
+        Tables.releveKilometrique,
+        where: 'vehiculeId = ?',
+        whereArgs: ['v1'],
+      );
+      expect(readings.single['source'], 'intervention');
+      expect(readings.single['kilometrage'], 84000);
     });
 
     test('sans récurrence : pas d\'échéance suivante', () async {
@@ -149,8 +190,7 @@ void main() {
           vehiculeId: 'v1',
           typeEcheanceId: 'type_autre',
           dateEcheance: DateTime(2026, 12, 20));
-      final suivante =
-          await repo.cloturer(e.id, date: DateTime(2026, 12, 11));
+      final suivante = await repo.cloturer(e.id, date: DateTime(2026, 12, 11));
       expect(suivante, isNull);
       expect(await repo.echeances(), hasLength(1));
     });

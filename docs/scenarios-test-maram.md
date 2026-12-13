@@ -149,10 +149,13 @@ sont fictives.
 
 **Étapes**
 
-1. Enregistrer deux relevés datés séparés de 30 jours et de 900 km.
+1. Enregistrer deux relevés en choisissant leur date, séparés de 30 jours et
+   de 900 km.
 2. Ouvrir le détail du véhicule et consulter le rythme moyen.
-3. Saisir une cible de 1 000 km au-dessus du kilométrage courant.
-4. Répéter avec moins de deux relevés datés.
+3. Enregistrer depuis Entretien une échéance avec un seuil kilométrique futur.
+4. Ouvrir le détail du véhicule et vérifier l’estimation de cette échéance.
+5. Saisir aussi une cible manuelle de 1 000 km au-dessus du kilométrage courant.
+6. Répéter avec moins de deux relevés datés.
 
 **Résultat attendu**
 
@@ -161,6 +164,40 @@ sont fictives.
   pour 1 000 km à 30 km/j, arrondie au jour supérieur).
 - Sans historique suffisant, aucune date trompeuse n'est affichée et l'aide
   explique qu'il faut deux relevés.
+
+### MAR-KM-05 — Relevé provenant d'une intervention
+
+**Étapes**
+
+1. Dans Entretien, créer une échéance kilométrique pour le véhicule actif.
+2. Clôturer l'échéance avec un kilométrage supérieur au kilométrage courant.
+3. Vérifier l'historique Compteur et le détail du véhicule.
+4. Répéter avec un kilométrage d'intervention inférieur au courant.
+
+**Résultat attendu**
+
+- La clôture crée, dans la même transaction, une intervention et un relevé
+  portant la source `intervention`.
+- Un kilométrage d'intervention supérieur met à jour le courant; une valeur
+  inférieure est conservée dans l'historique sans faire baisser le courant.
+- Le seuil kilométrique de l'échéance s'affiche avec une date estimée si le
+  rythme est calculable.
+
+### MAR-KM-06 — Correction et suppression d'un relevé
+
+**Étapes**
+
+1. Depuis l'historique, modifier le kilométrage et la date d'un relevé ancien.
+2. Vérifier que la valeur courante ne change pas si le relevé reste historique.
+3. Modifier à la baisse le relevé le plus récent, puis annuler la confirmation.
+4. Recommencer en confirmant, puis supprimer ce relevé.
+
+**Résultat attendu**
+
+- Les corrections et suppressions sont persistées dans SQLite.
+- Une baisse du relevé courant nécessite une confirmation explicite.
+- Après suppression, le kilométrage courant est recalculé à partir du dernier
+  relevé restant.
 
 ## C. Documents, pages multiples et OCR
 
@@ -222,14 +259,28 @@ sont fictives.
 1. Ouvrir un document multipage et passer à la deuxième page.
 2. Zoomer/déplacer l'image, puis remplacer uniquement la page courante par une
    photo prise ou choisie dans la galerie.
-3. Renommer le document, fermer/réouvrir, puis supprimer avec confirmation.
+3. Modifier le titre, le type et la date d'expiration; fermer/réouvrir.
+4. Supprimer avec confirmation.
 
 **Résultat attendu**
 
 - Le visualiseur est plein écran, sombre, zoomable et affiche le compteur de
   pages.
 - Remplacer une page ne modifie pas les autres pages.
-- Le nouveau nom persiste; supprimer enlève l'entrée du document.
+- Le titre, le type et la date d'expiration persistent.
+- Supprimer enlève l'entrée et ses pages locales du document.
+
+### MAR-DOC-05 — Annulation avant enregistrement
+
+**Étapes**
+
+1. Scanner une ou plusieurs pages, puis fermer le formulaire sans enregistrer.
+2. Rouvrir la galerie et vérifier qu'aucun document n'a été ajouté.
+
+**Résultat attendu**
+
+- Les pages temporaires produites par le scan annulé sont supprimées du
+  stockage privé de l'application.
 
 ## D. Réglages, hors ligne et persistance
 

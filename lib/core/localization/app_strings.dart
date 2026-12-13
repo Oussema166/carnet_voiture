@@ -86,10 +86,27 @@ class AppStrings {
     },
     'confirm': {'fr': 'Confirmer', 'ar': 'تأكيد'},
     'reading_saved': {'fr': 'Relevé enregistré', 'ar': 'تم حفظ القراءة'},
+    'delete_reading': {
+      'fr': 'Supprimer ce relevé ?',
+      'ar': 'حذف هذه القراءة؟',
+    },
+    'delete_reading_warning': {
+      'fr':
+          'Le kilométrage courant sera recalculé à partir du dernier relevé restant.',
+      'ar': 'سيُعاد حساب المسافة الحالية من آخر قراءة متبقية.',
+    },
+    'reading_deleted': {
+      'fr': 'Relevé supprimé.',
+      'ar': 'تم حذف القراءة.',
+    },
     'document': {'fr': 'Document', 'ar': 'وثيقة'},
     'title': {'fr': 'Titre', 'ar': 'العنوان'},
     'document_type': {'fr': 'Type de document', 'ar': 'نوع الوثيقة'},
     'expiration_optional': {'fr': 'Date d’expiration', 'ar': 'تاريخ الانتهاء'},
+    'remove_expiration': {
+      'fr': 'Retirer la date d’expiration',
+      'ar': 'إزالة تاريخ الانتهاء',
+    },
     'filter': {'fr': 'Filtrer', 'ar': 'تصفية'},
     'all': {'fr': 'Tous', 'ar': 'الكل'},
     'scan_document': {'fr': 'Scanner un document', 'ar': 'مسح وثيقة'},
@@ -97,6 +114,10 @@ class AppStrings {
     'delete_document': {'fr': 'Supprimer le document ?', 'ar': 'حذف الوثيقة؟'},
     'replace': {'fr': 'Remplacer', 'ar': 'استبدال'},
     'no_pages': {'fr': 'Aucune page', 'ar': 'لا توجد صفحات'},
+    'missing_document_page': {
+      'fr': 'Cette page est introuvable sur cet appareil.',
+      'ar': 'هذه الصفحة غير موجودة على هذا الجهاز.',
+    },
     'french': {'fr': 'Français', 'ar': 'الفرنسية'},
     'arabic': {'fr': 'العربية', 'ar': 'العربية'},
     'light': {'fr': 'Clair', 'ar': 'فاتح'},
@@ -128,6 +149,25 @@ class AppStrings {
     'load_error': {
       'fr': 'Impossible de charger les données.',
       'ar': 'تعذر تحميل البيانات.'
+    },
+    'vehicle_not_found': {
+      'fr': 'Ce véhicule n’existe plus.',
+      'ar': 'لم تعد هذه المركبة موجودة.',
+    },
+    'vehicle_files_cleanup_warning': {
+      'fr':
+          'Véhicule supprimé, mais certains fichiers locaux n’ont pas pu être effacés.',
+      'ar': 'حُذفت المركبة، لكن تعذر حذف بعض الملفات المحلية.',
+    },
+    'file_cleanup_warning': {
+      'fr':
+          'Modifications enregistrées, mais certains anciens fichiers locaux n’ont pas pu être effacés.',
+      'ar': 'تم حفظ التعديلات، لكن تعذر حذف بعض الملفات القديمة.',
+    },
+    'document_files_cleanup_warning': {
+      'fr':
+          'Modifications enregistrées, mais certains fichiers de document n’ont pas pu être effacés.',
+      'ar': 'تم حفظ التعديلات، لكن تعذر حذف بعض ملفات الوثيقة.',
     },
     'retry': {'fr': 'Réessayer', 'ar': 'إعادة المحاولة'},
     'vin_invalid': {
@@ -182,6 +222,62 @@ class AppStrings {
     'target_mileage': {
       'fr': 'Prochaine échéance kilométrique',
       'ar': 'موعد المسافة القادم'
+    },
+    'mileage_deadlines': {
+      'fr': 'Échéances kilométriques enregistrées',
+      'ar': 'مواعيد المسافة المسجلة',
+    },
+    'maintenance_deadline': {
+      'fr': 'Entretien',
+      'ar': 'الصيانة',
+    },
+    'no_mileage_deadlines': {
+      'fr': 'Aucune échéance kilométrique enregistrée.',
+      'ar': 'لا توجد مواعيد مسافة مسجلة.',
+    },
+    'threshold_reached': {
+      'fr': 'Seuil atteint ou dépassé',
+      'ar': 'تم بلوغ الحد أو تجاوزه',
+    },
+    'estimated_on': {
+      'fr': 'estimé vers le',
+      'ar': 'متوقع في',
+    },
+    'maintenance_type_assurance': {
+      'fr': 'Assurance',
+      'ar': 'التأمين',
+    },
+    'maintenance_type_vignette': {
+      'fr': 'Vignette',
+      'ar': 'الضريبة السنوية',
+    },
+    'maintenance_type_visite_technique': {
+      'fr': 'Visite technique',
+      'ar': 'الفحص الفني',
+    },
+    'maintenance_type_vidange': {
+      'fr': 'Vidange',
+      'ar': 'تغيير الزيت',
+    },
+    'maintenance_type_pneus': {
+      'fr': 'Pneus',
+      'ar': 'الإطارات',
+    },
+    'maintenance_type_freins': {
+      'fr': 'Freins',
+      'ar': 'الفرامل',
+    },
+    'maintenance_type_batterie': {
+      'fr': 'Batterie',
+      'ar': 'البطارية',
+    },
+    'maintenance_type_distribution': {
+      'fr': 'Courroie de distribution',
+      'ar': 'سير التوقيت',
+    },
+    'maintenance_type_autre': {
+      'fr': 'Autre',
+      'ar': 'أخرى',
     },
     'estimate_date': {'fr': 'Date estimée', 'ar': 'التاريخ المتوقع'},
     'insufficient_history': {

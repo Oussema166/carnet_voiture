@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../data/document_repository.dart';
@@ -135,7 +136,12 @@ class _DocumentGalleryScreenState extends State<DocumentGalleryScreen> {
         insurer: insurers.isEmpty ? null : insurers.first.insurer,
       );
       if (!mounted) return;
-      await _showAddDialog(paths, ocr);
+      final saved = await _showAddDialog(paths, ocr);
+      if (!saved) {
+        for (final path in paths) {
+          await _compressor.deleteGenerated(path);
+        }
+      }
     } on FileSystemException {
       _showScanMessage();
     } on FormatException {
@@ -174,9 +180,14 @@ class _DocumentGalleryScreenState extends State<DocumentGalleryScreen> {
         false;
   }
 
-  Future<void> _showAddDialog(List<String> paths, OcrDocumentResult ocr) async {
+  Future<bool> _showAddDialog(
+    List<String> paths,
+    OcrDocumentResult ocr,
+  ) async {
     final strings = AppStrings.of(context);
     var type = DocumentType.assurance;
+    var saving = false;
+    var saved = false;
     final formKey = GlobalKey<FormState>();
     final title = TextEditingController(
       text: ocr.titleHint ?? strings.t('document'),
@@ -278,18 +289,60 @@ class _DocumentGalleryScreenState extends State<DocumentGalleryScreen> {
                     ),
                     const SizedBox(height: 16),
                     FilledButton(
-                      onPressed: () async {
-                        if (!formKey.currentState!.validate()) return;
-                        await _repository.creer(
-                          vehiculeId: widget.vehicleId,
-                          typeDocument: type,
-                          titre: title.text,
-                          cheminsFichiers: paths,
-                          dateExpiration: expiration,
-                        );
-                        if (sheetContext.mounted) Navigator.pop(sheetContext);
-                      },
-                      child: Text(strings.t('save')),
+                      onPressed: saving
+                          ? null
+                          : () async {
+                              if (!formKey.currentState!.validate()) return;
+                              setSheetState(() => saving = true);
+                              try {
+                                await _repository.creer(
+                                  vehiculeId: widget.vehicleId,
+                                  typeDocument: type,
+                                  titre: title.text,
+                                  cheminsFichiers: paths,
+                                  dateExpiration: expiration,
+                                );
+                                saved = true;
+                                if (sheetContext.mounted) {
+                                  Navigator.pop(sheetContext);
+                                }
+                              } on DatabaseException {
+                                if (sheetContext.mounted) {
+                                  ScaffoldMessenger.of(sheetContext)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          strings.t('save_error'),
+                                        ),
+                                      ),
+                                    );
+                                }
+                              } on ArgumentError {
+                                if (sheetContext.mounted) {
+                                  ScaffoldMessenger.of(sheetContext)
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          strings.t('save_error'),
+                                        ),
+                                      ),
+                                    );
+                                }
+                              } finally {
+                                if (sheetContext.mounted && !saved) {
+                                  setSheetState(() => saving = false);
+                                }
+                              }
+                            },
+                      child: saving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(strings.t('save')),
                     ),
                   ],
                 ),
@@ -301,7 +354,8 @@ class _DocumentGalleryScreenState extends State<DocumentGalleryScreen> {
     } finally {
       title.dispose();
     }
-    if (mounted) _reload();
+    if (mounted && saved) _reload();
+    return saved;
   }
 
   Future<String?> _replaceDocument(
@@ -334,7 +388,13 @@ class _DocumentGalleryScreenState extends State<DocumentGalleryScreen> {
       if (!status.isGranted) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(strings.t('camera_denied'))),
+            SnackBar(
+              content: Text(strings.t('camera_denied')),
+              action: SnackBarAction(
+                label: strings.t('open_settings'),
+                onPressed: openAppSettings,
+              ),
+            ),
           );
         }
         return null;
@@ -365,7 +425,33 @@ class _DocumentGalleryScreenState extends State<DocumentGalleryScreen> {
     final pages = [...document.cheminsFichiers];
     if (pageIndex < 0 || pageIndex >= pages.length) return null;
     pages[pageIndex] = compressed;
-    await _repository.modifier(document.copyWithPaths(pages));
+    try {
+      await _repository.modifier(document.copyWithPaths(pages));
+    } on DatabaseException {
+      await _compressor.deleteGenerated(compressed);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strings.t('save_error'))),
+        );
+      }
+      return null;
+    } on StateError {
+      await _compressor.deleteGenerated(compressed);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strings.t('save_error'))),
+        );
+      }
+      return null;
+    } on FileSystemException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(strings.t('document_files_cleanup_warning')),
+          ),
+        );
+      }
+    }
     if (mounted) _reload();
     return compressed;
   }

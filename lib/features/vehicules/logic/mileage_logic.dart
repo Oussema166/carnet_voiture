@@ -8,6 +8,20 @@ class MileagePace {
 
 /// Average pace over the last 90 days, based on readings in that window.
 class MileageLogic {
+  static int? parseMileage(String? value) {
+    if (value == null) return null;
+    final normalizedDigits = String.fromCharCodes(
+      value.runes.map((rune) {
+        if (rune >= 0x0660 && rune <= 0x0669) return rune - 0x0660 + 0x30;
+        if (rune >= 0x06F0 && rune <= 0x06F9) return rune - 0x06F0 + 0x30;
+        return rune;
+      }),
+    );
+    final compact = normalizedDigits.replaceAll(RegExp(r'\s'), '');
+    if (!RegExp(r'^\d+$').hasMatch(compact)) return null;
+    return int.tryParse(compact);
+  }
+
   static double paceKmPerDay(
     List<ReleveKilometrique> readings, {
     DateTime? now,

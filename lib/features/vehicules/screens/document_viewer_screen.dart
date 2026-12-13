@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../../core/localization/app_strings.dart';
 import '../data/document_repository.dart';
+import '../logic/enums.dart';
 import '../models/document.dart';
 
 class DocumentViewerScreen extends StatefulWidget {
@@ -21,13 +23,18 @@ class DocumentViewerScreen extends StatefulWidget {
 
 class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
   var _page = 0;
+  final _repository = DocumentRepository();
   late String _title;
+  late DocumentType _type;
+  DateTime? _expiration;
   late List<String> _pages;
 
   @override
   void initState() {
     super.initState();
     _title = widget.document.titre;
+    _type = widget.document.typeDocument;
+    _expiration = widget.document.dateExpiration;
     _pages = [...widget.document.cheminsFichiers];
   }
 
@@ -49,39 +56,177 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await DocumentRepository().supprimer(widget.document.id);
-      if (mounted) Navigator.pop(context);
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _repository.supprimer(widget.document.id);
+    } on DatabaseException {
+      if (mounted) _showSaveError();
+      return;
+    } on FileSystemException {
+      if (mounted) {
+        Navigator.pop(context);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(strings.t('document_files_cleanup_warning')),
+          ),
+        );
+      }
+      return;
     }
+    if (mounted) Navigator.pop(context);
   }
 
-  Future<void> _rename() async {
+  Future<void> _edit() async {
     final strings = AppStrings.of(context);
     final controller = TextEditingController(text: _title);
-    final title = await showDialog<String>(
+    final formKey = GlobalKey<FormState>();
+    var type = _type;
+    var expiration = _expiration;
+    final details = await showDialog<
+        ({String title, DocumentType type, DateTime? expiration})>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Text(strings.t('title')),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(strings.t('cancel')),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(strings.t('edit')),
+          content: Form(
+            key: formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: strings.t('title'),
+                    ),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? strings.t('required')
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<DocumentType>(
+                    value: type,
+                    decoration: InputDecoration(
+                      labelText: strings.t('document_type'),
+                    ),
+                    items: [
+                      for (final value in DocumentType.values)
+                        DropdownMenuItem(
+                          value: value,
+                          child: Text(strings.t('doc_${value.storage}')),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => type = value);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final now = DateTime.now();
+                            final selected = await showDatePicker(
+                              context: context,
+                              firstDate: DateTime(now.year - 20),
+                              lastDate: DateTime(now.year + 20),
+                              initialDate: expiration ?? now,
+                            );
+                            if (selected != null) {
+                              setDialogState(() => expiration = selected);
+                            }
+                          },
+                          icon: const Icon(Icons.event_outlined),
+                          label: Text(
+                            expiration == null
+                                ? strings.t('expiration_optional')
+                                : _formatDate(expiration!),
+                          ),
+                        ),
+                      ),
+                      if (expiration != null)
+                        IconButton(
+                          tooltip: strings.t('remove_expiration'),
+                          onPressed: () =>
+                              setDialogState(() => expiration = null),
+                          icon: const Icon(Icons.clear),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: Text(strings.t('save')),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(strings.t('cancel')),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (!formKey.currentState!.validate()) return;
+                Navigator.pop(
+                  dialogContext,
+                  (
+                    title: controller.text.trim(),
+                    type: type,
+                    expiration: expiration,
+                  ),
+                );
+              },
+              child: Text(strings.t('save')),
+            ),
+          ],
+        ),
       ),
     );
     controller.dispose();
-    if (title != null && title.trim().isNotEmpty) {
-      await DocumentRepository().modifier(
-        widget.document.copyWithTitle(title.trim()),
-      );
-      if (mounted) setState(() => _title = title.trim());
+    if (details != null) {
+      try {
+        await _repository.modifier(
+          widget.document.copyWithDetails(
+            title: details.title,
+            type: details.type,
+            expiration: details.expiration,
+          ),
+        );
+        if (mounted) {
+          setState(() {
+            _title = details.title;
+            _type = details.type;
+            _expiration = details.expiration;
+          });
+        }
+      } on DatabaseException {
+        if (mounted) _showSaveError();
+      } on StateError {
+        if (mounted) _showSaveError();
+      } on FileSystemException {
+        if (mounted) {
+          setState(() {
+            _title = details.title;
+            _type = details.type;
+            _expiration = details.expiration;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                strings.t('document_files_cleanup_warning'),
+              ),
+            ),
+          );
+        }
+      }
     }
+  }
+
+  void _showSaveError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppStrings.of(context).t('save_error'))),
+    );
   }
 
   @override
@@ -95,9 +240,9 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
         title: Text(_title),
         actions: [
           IconButton(
-            onPressed: _rename,
+            onPressed: _edit,
             icon: const Icon(Icons.edit_outlined),
-            tooltip: strings.t('title'),
+            tooltip: strings.t('edit'),
           ),
           IconButton(
             onPressed: _pages.isEmpty
@@ -132,7 +277,12 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
                   minScale: 1,
                   maxScale: 5,
                   child: Center(
-                    child: Image.file(File(_pages[_page]), fit: BoxFit.contain),
+                    child: File(_pages[_page]).existsSync()
+                        ? Image.file(File(_pages[_page]), fit: BoxFit.contain)
+                        : Text(
+                            strings.t('missing_document_page'),
+                            style: const TextStyle(color: Colors.white),
+                          ),
                   ),
                 ),
                 Positioned(
@@ -151,11 +301,11 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
                               fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
-                          if (widget.document.dateExpiration != null) ...[
+                          if (_expiration != null) ...[
                             const SizedBox(width: 8),
                             Chip(
                               label: Text(
-                                '${widget.document.dateExpiration!.day.toString().padLeft(2, '0')}/${widget.document.dateExpiration!.month.toString().padLeft(2, '0')}/${widget.document.dateExpiration!.year}',
+                                _formatDate(_expiration!),
                               ),
                             ),
                           ],
@@ -191,4 +341,7 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
             ),
     );
   }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 }

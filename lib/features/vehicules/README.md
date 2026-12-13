@@ -21,15 +21,23 @@ Depuis la carte du véhicule actif, les actions **Compteur** et **Papiers** sont
 directement accessibles. Le scan document ouvre la caméra, permet de capturer
 plusieurs pages et exécute l'OCR sur chacune. L'import galerie accepte plusieurs
 images. Dans le visualiseur, le remplacement cible uniquement la page affichée.
-La galerie Documents de l'accueil ouvre les papiers du véhicule actif.
+La galerie Documents de l'accueil ouvre les papiers du véhicule actif. Les
+pages produites par un scan annulé sont supprimées. Le visualiseur permet de
+modifier le titre, le type et l'expiration, et supprime les fichiers locaux
+quand le document est supprimé.
 
 Un kilométrage saisi lors de la création crée le relevé initial. Une hausse du
 kilométrage lors d'une modification crée également un relevé historisé; l'édition
 du véhicule ne permet pas de contourner le parcours de validation d'un relevé à
-la baisse. Archiver le véhicule actif bascule vers un véhicule non archivé.
+la baisse. Les relevés peuvent être corrigés ou supprimés; le kilométrage
+courant est recalculé après suppression. Une intervention d'entretien historise
+également son kilométrage avec la source `intervention`, dans la même
+transaction que sa clôture. Archiver le véhicule actif bascule vers un véhicule
+non archivé.
 
-Le détail du véhicule expose le calcul du rythme et une estimation de date pour
-un seuil kilométrique saisi. Le contrat `VehicleProfileDto` propose aussi
+Le détail du véhicule expose le calcul du rythme et estime automatiquement la
+date des échéances kilométriques déjà enregistrées par Entretien, en plus d'un
+seuil saisi manuellement. Le contrat `VehicleProfileDto` propose aussi
 `estimateMileageDeadline` afin qu'Oussema utilise la même logique sans accéder
 directement à SQLite.
 

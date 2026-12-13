@@ -75,6 +75,23 @@ class DocumentVehicule {
         dateAjout: dateAjout,
       );
 
+  DocumentVehicule copyWithDetails({
+    required String title,
+    required DocumentType type,
+    required DateTime? expiration,
+  }) =>
+      DocumentVehicule(
+        id: id,
+        vehiculeId: vehiculeId,
+        typeDocument: type,
+        titre: title,
+        cheminsFichiers: cheminsFichiers,
+        dateExpiration: expiration,
+        echeanceId: echeanceId,
+        urlCloud: urlCloud,
+        dateAjout: dateAjout,
+      );
+
   static DateTime? _parseDate(String? value) {
     if (value == null || value.isEmpty) return null;
     return DateTime.tryParse(value);

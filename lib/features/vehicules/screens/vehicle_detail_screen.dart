@@ -1,6 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../../core/localization/app_strings.dart';
+import '../../entretien/data/entretien_repository.dart';
+import '../../entretien/models/echeance.dart';
+import '../../entretien/models/type_echeance.dart';
 import '../data/releve_repository.dart';
 import '../data/vehicule_repository.dart';
 import '../logic/mileage_logic.dart';
@@ -20,9 +26,14 @@ class VehicleDetailScreen extends StatefulWidget {
 class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   final _vehicles = VehiculeRepository();
   final _readings = ReleveRepository();
+  final _maintenance = EntretienRepository();
   final _targetKmController = TextEditingController();
   Vehicule? _vehicle;
+  List<Echeance> _kilometerDeadlines = [];
+  Map<String, TypeEcheance> _deadlineTypes = {};
   double _pace = 0;
+  bool _loading = true;
+  bool _loadFailed = false;
   DateTime? _estimatedDate;
   int? _estimatedTarget;
 
@@ -39,12 +50,39 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   }
 
   Future<void> _load() async {
-    final vehicle = await _vehicles.vehicule(widget.vehicleId);
-    if (vehicle != null) {
-      final readings = await _readings.historique(vehicle.id);
-      _pace = MileageLogic.paceKmPerDay(readings);
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadFailed = false;
+      });
     }
-    if (mounted) setState(() => _vehicle = vehicle);
+    try {
+      final vehicle = await _vehicles.vehicule(widget.vehicleId);
+      var deadlines = <Echeance>[];
+      var types = <String, TypeEcheance>{};
+      if (vehicle != null) {
+        final readings = await _readings.historique(vehicle.id);
+        _pace = MileageLogic.paceKmPerDay(readings);
+        deadlines = await _maintenance.echeances(vehiculeId: vehicle.id);
+        types = {
+          for (final type in await _maintenance.typesEcheance()) type.id: type,
+        };
+      }
+      if (!mounted) return;
+      setState(() {
+        _vehicle = vehicle;
+        _kilometerDeadlines = deadlines;
+        _deadlineTypes = types;
+        _loading = false;
+      });
+    } on DatabaseException {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _loadFailed = true;
+        });
+      }
+    }
   }
 
   Future<void> _estimateDeadline() async {
@@ -75,7 +113,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       ),
     );
     if (!mounted || targetValue == null) return;
-    final target = int.tryParse(targetValue);
+    final target = MileageLogic.parseMileage(targetValue);
     if (target == null || target <= vehicle.kilometrageActuel) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(strings.t('target_must_exceed_current'))),
@@ -103,8 +141,29 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final vehicle = _vehicle;
-    if (vehicle == null) {
+    if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_loadFailed) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(strings.t('load_error')),
+              TextButton(
+                onPressed: _load,
+                child: Text(strings.t('retry')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (vehicle == null) {
+      return Scaffold(
+        body: Center(child: Text(strings.t('vehicle_not_found'))),
+      );
     }
     return Scaffold(
       appBar: AppBar(
@@ -139,12 +198,15 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                 ),
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MileageScreen(vehicleId: vehicle.id),
-                ),
-              ),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MileageScreen(vehicleId: vehicle.id),
+                  ),
+                );
+                await _load();
+              },
             ),
           ),
           Card(
@@ -183,6 +245,71 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                       strings.t('insufficient_history'),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                ],
+              ),
+            ),
+          ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    strings.t('mileage_deadlines'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  ..._kilometerDeadlines
+                      .where(
+                    (deadline) =>
+                        deadline.kmEcheance != null &&
+                        deadline.statut != StatutEcheance.faite,
+                  )
+                      .map((deadline) {
+                    final target = deadline.kmEcheance!;
+                    final estimate = MileageLogic.estimateThresholdDate(
+                      currentKm: vehicle.kilometrageActuel,
+                      targetKm: target,
+                      kmPerDay: _pace,
+                    );
+                    final type = _deadlineTypes[deadline.typeEcheanceId];
+                    final translatedLabel = type == null
+                        ? null
+                        : strings.t(
+                            'maintenance_type_${type.code.toLowerCase()}',
+                          );
+                    final label = translatedLabel == null ||
+                            translatedLabel.startsWith('maintenance_type_')
+                        ? type?.libelle ?? strings.t('maintenance_deadline')
+                        : translatedLabel;
+                    final detail = target <= vehicle.kilometrageActuel
+                        ? '${strings.t('threshold_reached')} · $target km'
+                        : estimate == null
+                            ? '$target km · ${strings.t('insufficient_history')}'
+                            : '$target km · ${strings.t('estimated_on')} ${_formatDate(estimate)}';
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        target <= vehicle.kilometrageActuel
+                            ? Icons.warning_amber_outlined
+                            : Icons.event_available_outlined,
+                      ),
+                      title: Text(label),
+                      subtitle: Text(
+                        detail,
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    );
+                  }),
+                  if (_kilometerDeadlines.every(
+                    (deadline) =>
+                        deadline.kmEcheance == null ||
+                        deadline.statut == StatutEcheance.faite,
+                  ))
+                    Text(strings.t('no_mileage_deadlines')),
                 ],
               ),
             ),
@@ -253,6 +380,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               title: Text(AppStrings.of(context).t('delete')),
               onTap: () async {
                 final navigator = Navigator.of(context);
+                final messenger = ScaffoldMessenger.of(context);
                 final deleteStrings = AppStrings.of(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
@@ -274,8 +402,33 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                   ),
                 );
                 if (confirmed == true) {
-                  await _vehicles.supprimer(vehicle.id);
-                  if (mounted) navigator.pop();
+                  try {
+                    await _vehicles.supprimer(vehicle.id);
+                    if (mounted) navigator.pop();
+                  } on DatabaseException {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(strings.t('save_error'))),
+                      );
+                    }
+                  } on StateError {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(strings.t('vehicle_not_found'))),
+                      );
+                    }
+                  } on FileSystemException {
+                    if (mounted) {
+                      navigator.pop();
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            strings.t('vehicle_files_cleanup_warning'),
+                          ),
+                        ),
+                      );
+                    }
+                  }
                 }
               },
             ),
@@ -284,4 +437,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       ),
     );
   }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 }

@@ -30,4 +30,16 @@ class ImageCompressor {
     ).writeAsBytes(img.encodeJpg(resized, quality: jpegQuality), flush: true);
     return target;
   }
+
+  Future<void> deleteGenerated(String path) async {
+    final target = p.normalize(p.absolute(path));
+    if (p.basename(p.dirname(target)) != 'vehicule_documents') return;
+    final documents = await getApplicationDocumentsDirectory();
+    final root = p.normalize(
+      p.absolute(p.join(documents.path, 'vehicule_documents')),
+    );
+    if (!p.isWithin(root, target)) return;
+    final file = File(target);
+    if (await file.exists()) await file.delete();
+  }
 }

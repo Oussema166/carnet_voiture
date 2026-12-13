@@ -16,8 +16,8 @@ class EntretienRepository {
   EntretienRepository({
     Future<Database> Function()? ouvrirBase,
     DateTime Function()? maintenant,
-  }) : _ouvrirBase = ouvrirBase ?? (() => AppDatabase.instance.database),
-       _maintenant = maintenant ?? DateTime.now;
+  })  : _ouvrirBase = ouvrirBase ?? (() => AppDatabase.instance.database),
+        _maintenant = maintenant ?? DateTime.now;
 
   final Future<Database> Function() _ouvrirBase;
 
@@ -228,6 +228,9 @@ class EntretienRepository {
     String? prestataire,
     String? note,
   }) async {
+    if (kilometrage != null && kilometrage < 0) {
+      throw ArgumentError('Le kilométrage ne peut pas être négatif.');
+    }
     final db = await _ouvrirBase();
     return db.transaction((txn) async {
       final l = await txn.query(
@@ -251,6 +254,24 @@ class EntretienRepository {
         'prestataire': _texteOuNull(prestataire),
         'note': _texteOuNull(note),
       });
+      if (kilometrage != null) {
+        await txn.insert(Tables.releveKilometrique, {
+          'id': _uuid.v4(),
+          'vehiculeId': e.vehiculeId,
+          'date': date.toIso8601String(),
+          'kilometrage': kilometrage,
+          'source': 'intervention',
+        });
+        final kilometrageActuel = await _kmVehicule(txn, e.vehiculeId);
+        if (kilometrageActuel != null && kilometrage > kilometrageActuel) {
+          await txn.update(
+            Tables.vehicule,
+            {'kilometrageActuel': kilometrage},
+            where: 'id = ?',
+            whereArgs: [e.vehiculeId],
+          );
+        }
+      }
       await txn.update(
         Tables.echeance,
         {'statut': StatutEcheance.faite.code},
@@ -258,8 +279,7 @@ class EntretienRepository {
         whereArgs: [e.id],
       );
 
-      // TODO(intégration semaine 7) : créer la Dépense correspondante (Arwa)
-      // et un ReleveKilometrique source 'intervention' (Maram).
+      // TODO(intégration semaine 7) : créer la Dépense correspondante (Arwa).
 
       final p = calculerProchaine(e, dateFaite: date, kmFait: kilometrage);
       if (p == null) return null;
