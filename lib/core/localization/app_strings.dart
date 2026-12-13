@@ -9,6 +9,8 @@ class AppStrings {
 
   static final Map<String, Map<String, String>> _values = {
     'vehicles': {'fr': 'Véhicules', 'ar': 'المركبات'},
+    'quick_access': {'fr': 'Accès rapide', 'ar': 'الوصول السريع'},
+    'missing_document': {'fr': 'Manquant', 'ar': 'مفقود'},
     'active_vehicle': {'fr': 'Véhicule actif', 'ar': 'المركبة النشطة'},
     'add_vehicle': {'fr': 'Ajouter un véhicule', 'ar': 'إضافة مركبة'},
     'edit': {'fr': 'Modifier', 'ar': 'تعديل'},
@@ -24,8 +26,52 @@ class AppStrings {
     'fuel': {'fr': 'Carburant', 'ar': 'الوقود'},
     'horsepower': {'fr': 'Puissance fiscale', 'ar': 'القوة الجبائية'},
     'save': {'fr': 'Enregistrer', 'ar': 'حفظ'},
+    'saving': {'fr': 'Enregistrement…', 'ar': 'جارٍ الحفظ…'},
+    'add_document': {'fr': 'Ajouter un document', 'ar': 'إضافة وثيقة'},
+    'pages': {'fr': 'pages', 'ar': 'صفحات'},
+    'ocr_review_hint': {
+      'fr': 'Texte détecté (à vérifier)',
+      'ar': 'النص المكتشف (يرجى التحقق)',
+    },
+    'document_details': {'fr': 'Détails du document', 'ar': 'تفاصيل الوثيقة'},
+    'document_information': {
+      'fr': 'Informations du document',
+      'ar': 'معلومات الوثيقة',
+    },
+    'no_extracted_data': {
+      'fr': 'Aucune information reconnue.',
+      'ar': 'لم يتم التعرف على معلومات.',
+    },
+    'invalid_vehicle': {
+      'fr': 'Vérifiez les informations saisies puis réessayez.',
+      'ar': 'تحقق من المعلومات المدخلة ثم حاول مرة أخرى.',
+    },
+    'remove_photo': {'fr': 'Retirer la photo', 'ar': 'إزالة الصورة'},
     'cancel': {'fr': 'Annuler', 'ar': 'إلغاء'},
     'manual_entry': {'fr': 'Saisie manuelle', 'ar': 'إدخال يدوي'},
+    'scan_registration_title': {
+      'fr': 'Ajouter depuis la carte grise',
+      'ar': 'الإضافة من البطاقة الرمادية',
+    },
+    'scan_registration_hint': {
+      'fr':
+          'Scannez ou importez la carte grise : les informations reconnues seront préremplies et resteront modifiables.',
+      'ar':
+          'امسح البطاقة الرمادية أو استورد صورتها: ستُملأ المعلومات المكتشفة ويمكنك تعديلها.',
+    },
+    'scan_registration_action': {
+      'fr': 'Scanner / importer la carte grise',
+      'ar': 'مسح / استيراد البطاقة الرمادية',
+    },
+    'ocr_vehicle_review': {
+      'fr':
+          'Informations détectées. Vérifiez-les : la reconnaissance peut se tromper.',
+      'ar': 'تم اكتشاف المعلومات. تحقق منها فقد تخطئ القراءة الآلية.',
+    },
+    'remove_document': {
+      'fr': 'Retirer le document',
+      'ar': 'إزالة الوثيقة',
+    },
     'camera_scan': {'fr': 'Scanner le compteur', 'ar': 'مسح عداد المسافات'},
     'add_reading': {'fr': 'Ajouter un relevé', 'ar': 'إضافة قراءة'},
     'language': {'fr': 'Langue', 'ar': 'اللغة'},
@@ -183,6 +229,10 @@ class AppStrings {
     'save_error': {
       'fr': 'Enregistrement impossible. Réessayez.',
       'ar': 'تعذر الحفظ. حاول مرة أخرى.'
+    },
+    'settings_saved': {
+      'fr': 'Paramètres enregistrés.',
+      'ar': 'تم حفظ الإعدادات.',
     },
     'mileage_positive': {
       'fr': 'Entrez un kilométrage entier positif.',

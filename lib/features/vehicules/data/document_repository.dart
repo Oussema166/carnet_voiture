@@ -52,6 +52,7 @@ class DocumentRepository {
     DateTime? dateExpiration,
     String? echeanceId,
     String? urlCloud,
+    Map<String, String> donneesExtraites = const {},
   }) async {
     if (titre.trim().isEmpty) {
       throw ArgumentError('Le titre du document est obligatoire.');
@@ -67,6 +68,7 @@ class DocumentRepository {
       echeanceId: echeanceId,
       urlCloud: urlCloud,
       dateAjout: DateTime.now(),
+      donneesExtraites: donneesExtraites,
     );
     await db.insert(Tables.document, document.toMap());
     return document;

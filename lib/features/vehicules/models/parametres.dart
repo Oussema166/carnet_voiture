@@ -7,7 +7,7 @@ class ParametresVehicule {
     this.heureNotifications = '09:00',
     this.verrouillagePin,
     this.vehiculeActifId,
-    this.versionSchema = 1,
+    this.versionSchema = 2,
   });
 
   final AppLanguage langue;
@@ -31,7 +31,7 @@ class ParametresVehicule {
       verrouillagePin:
           (m['verrouillagePin'] as String?) ?? (m['codePin'] as String?),
       vehiculeActifId: m['vehiculeActifId'] as String?,
-      versionSchema: (m['versionSchema'] as int?) ?? 1,
+      versionSchema: (m['versionSchema'] as int?) ?? 2,
     );
   }
 

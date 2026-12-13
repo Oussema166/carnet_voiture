@@ -1,5 +1,6 @@
 import 'package:carnet_voiture/features/vehicules/services/ocr_service.dart';
 import 'package:carnet_voiture/features/vehicules/services/vin_service.dart';
+import 'package:carnet_voiture/features/vehicules/logic/enums.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -10,6 +11,17 @@ void main() {
     expect(candidates, contains(45230));
     expect(candidates, isNot(contains(1240)));
     expect(candidates, isNot(contains(78450)));
+  });
+
+  test('parse les chiffres arabes sur le compteur et les dates', () {
+    expect(
+      OcrService.parseOdometerCandidates('ODO ٥٢ ٣٥٠ km'),
+      contains(52350),
+    );
+    expect(
+      OcrService.parseExpirationDate('Expiration ٣١/١٢/٢٠٢٧'),
+      DateTime(2027, 12, 31),
+    );
   });
 
   test('parse les formats de date de document', () {
@@ -34,9 +46,37 @@ void main() {
     expect(OcrService.parseExpirationDate(text), DateTime(2027, 12, 31));
   });
 
+  test('extrait les champs véhicule d’une carte grise', () {
+    const text = '''
+      Marque: TOYOTA
+      Modèle: YARIS
+      VIN: 1HGCM82633A004352
+      Immatriculation: 123 TU 4567
+      Année: 2020
+      Énergie: Diesel
+      Puissance fiscale: 5 CV
+    ''';
+    expect(OcrService.parseLabeledValue(text, r'(?:marque|constructeur|make)'),
+        'TOYOTA');
+    expect(OcrService.parseLabeledValue(text, r'(?:mod[eè]le|model)'), 'YARIS');
+    expect(OcrService.parseVinCandidates(text), contains('1HGCM82633A004352'));
+    expect(OcrService.parsePlate(text), '123 TU 4567');
+    expect(OcrService.parseVehicleYear(text), 2020);
+    expect(OcrService.parseFuelType(text), FuelType.diesel);
+    expect(OcrService.parseHorsepower(text), 5);
+  });
+
   test('valide un VIN', () {
     expect(VinService.validVin('1HGCM82633A004352'), isTrue);
     expect(VinService.validVin('123'), isFalse);
+    expect(VinService.validVin('1HGCM82633I004352'), isFalse);
+  });
+
+  test('extrait les candidats VIN dans un texte OCR', () {
+    expect(
+      OcrService.parseVinCandidates('VIN: 1HGCM82633A004352'),
+      contains('1HGCM82633A004352'),
+    );
   });
 
   test('parse hors ligne la réponse NHTSA', () {

@@ -19,7 +19,11 @@ class ParametresRepository {
 
   Future<ParametresVehicule> enregistrer(ParametresVehicule parametres) async {
     final db = await _ouvrirBase();
-    await db.update(Tables.parametres, parametres.toMap(), where: 'id = 1');
+    await db.insert(
+      Tables.parametres,
+      parametres.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
     return parametres;
   }
 }

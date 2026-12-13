@@ -30,7 +30,7 @@ class AppDatabase {
   static const nomFichier = 'carnet_voiture.db';
 
   /// Version du schéma. À augmenter à chaque modification des tables.
-  static const version = 1;
+  static const version = 2;
 
   Database? _db;
 
@@ -90,10 +90,16 @@ class AppDatabase {
     int ancienne,
     int nouvelle,
   ) async {
-    // Exemple pour une future version 2 :
-    // if (ancienne < 2) {
-    //   await db.execute('ALTER TABLE Vehicule ADD COLUMN couleur TEXT');
-    // }
+    if (ancienne < 2) {
+      await db.execute(
+        "ALTER TABLE ${Tables.document} ADD COLUMN donneesExtraites TEXT NOT NULL DEFAULT '{}'",
+      );
+    }
+    await db.update(
+      Tables.parametres,
+      {'versionSchema': nouvelle},
+      where: 'id = 1',
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -278,7 +284,8 @@ class AppDatabase {
       dateExpiration   TEXT,
       echeanceId       TEXT REFERENCES ${Tables.echeance}(id) ON DELETE SET NULL,
       urlCloud         TEXT,
-      dateAjout        TEXT NOT NULL
+      dateAjout        TEXT NOT NULL,
+      donneesExtraites TEXT NOT NULL DEFAULT '{}'
     )
     ''',
     '''
