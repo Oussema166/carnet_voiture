@@ -21,11 +21,11 @@ class TypeEcheance {
   bool get estAdministrative => categorie == 'administrative';
 
   factory TypeEcheance.fromMap(Map<String, Object?> m) => TypeEcheance(
-        id: m['id'] as String,
-        code: m['code'] as String,
-        libelle: m['libelle'] as String,
-        categorie: m['categorie'] as String,
-        intervalleMoisDefaut: m['intervalleMoisDefaut'] as int?,
-        intervalleKmDefaut: m['intervalleKmDefaut'] as int?,
-      );
+    id: m['id'] as String,
+    code: m['code'] as String,
+    libelle: m['libelle'] as String,
+    categorie: m['categorie'] as String,
+    intervalleMoisDefaut: m['intervalleMoisDefaut'] as int?,
+    intervalleKmDefaut: m['intervalleKmDefaut'] as int?,
+  );
 }

@@ -29,17 +29,17 @@ class Intervention {
   final String? vehiculeNom;
 
   factory Intervention.fromMap(Map<String, Object?> m) => Intervention(
-        id: m['id'] as String,
-        vehiculeId: m['vehiculeId'] as String,
-        echeanceId: m['echeanceId'] as String?,
-        date: DateTime.parse(m['date'] as String),
-        kilometrage: m['kilometrage'] as int?,
-        montant: (m['montant'] as num?)?.toDouble(),
-        prestataire: m['prestataire'] as String?,
-        note: m['note'] as String?,
-        typeLibelle: m['typeLibelle'] as String?,
-        vehiculeNom: m['vehiculeNom'] as String?,
-      );
+    id: m['id'] as String,
+    vehiculeId: m['vehiculeId'] as String,
+    echeanceId: m['echeanceId'] as String?,
+    date: DateTime.parse(m['date'] as String),
+    kilometrage: m['kilometrage'] as int?,
+    montant: (m['montant'] as num?)?.toDouble(),
+    prestataire: m['prestataire'] as String?,
+    note: m['note'] as String?,
+    typeLibelle: m['typeLibelle'] as String?,
+    vehiculeNom: m['vehiculeNom'] as String?,
+  );
 }
 
 /// Infos minimales d'un véhicule utiles au module Entretien.
@@ -58,9 +58,9 @@ class VehiculeResume {
   final int kilometrageActuel;
 
   factory VehiculeResume.fromMap(Map<String, Object?> m) => VehiculeResume(
-        id: m['id'] as String,
-        nom: m['nom'] as String,
-        immatriculation: m['immatriculation'] as String,
-        kilometrageActuel: m['kilometrageActuel'] as int,
-      );
+    id: m['id'] as String,
+    nom: m['nom'] as String,
+    immatriculation: m['immatriculation'] as String,
+    kilometrageActuel: m['kilometrageActuel'] as int,
+  );
 }

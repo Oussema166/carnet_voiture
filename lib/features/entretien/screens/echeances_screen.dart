@@ -58,8 +58,10 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
       if (_vehiculeId != null && !vehicules.any((v) => v.id == _vehiculeId)) {
         _vehiculeId = null;
       }
-      final echeances =
-          await _repo.echeances(vehiculeId: _vehiculeId, statut: _filtre);
+      final echeances = await _repo.echeances(
+        vehiculeId: _vehiculeId,
+        statut: _filtre,
+      );
       if (!mounted) return;
       setState(() {
         _vehicules = vehicules;
@@ -119,9 +121,11 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
     if (resultat == null) return;
     final s = resultat.suivante;
     final date = s?.dateEcheance;
-    _message(s == null
-        ? 'Échéance marquée comme faite'
-        : 'Faite ! Prochaine échéance ${date != null ? 'le ${formatDate(date)}' : 'à ${formatKm(s.kmEcheance!)}'}');
+    _message(
+      s == null
+          ? 'Échéance marquée comme faite'
+          : 'Faite ! Prochaine échéance ${date != null ? 'le ${formatDate(date)}' : 'à ${formatKm(s.kmEcheance!)}'}',
+    );
     _charger();
   }
 
@@ -131,8 +135,10 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Supprimer l\'échéance ?'),
-        content: Text('« $libelle » sera supprimée. '
-            'L\'historique des interventions est conservé.'),
+        content: Text(
+          '« $libelle » sera supprimée. '
+          'L\'historique des interventions est conservé.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -204,14 +210,14 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
             onPressed: _vehicules.isEmpty
                 ? null
                 : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => InterventionsScreen(
-                          repository: _repo,
-                          vehiculeId: _vehiculeId,
-                        ),
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => InterventionsScreen(
+                        repository: _repo,
+                        vehiculeId: _vehiculeId,
                       ),
                     ),
+                  ),
           ),
         ],
       ),
@@ -234,10 +240,12 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
       return Center(child: Text('Erreur : $_erreur'));
     }
     if (_vehicules.isEmpty) {
-      return _AucunVehicule(onDemo: () async {
-        await _repo.creerVehiculeDeDemo();
-        _charger();
-      });
+      return _AucunVehicule(
+        onDemo: () async {
+          await _repo.creerVehiculeDeDemo();
+          _charger();
+        },
+      );
     }
 
     return Column(
@@ -254,7 +262,9 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
               ),
               items: [
                 const DropdownMenuItem(
-                    value: null, child: Text('Tous les véhicules')),
+                  value: null,
+                  child: Text('Tous les véhicules'),
+                ),
                 for (final v in _vehicules)
                   DropdownMenuItem(value: v.id, child: Text(v.nom)),
               ],
@@ -278,17 +288,19 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
           child: RefreshIndicator(
             onRefresh: _charger,
             child: _echeances.isEmpty
-                ? ListView(children: [
-                    Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Text(
-                        _filtre == null
-                            ? 'Aucune échéance.\nAppuyez sur « + Échéance » pour en ajouter une.'
-                            : 'Aucune échéance « ${_filtre!.libelle} ».',
-                        textAlign: TextAlign.center,
+                ? ListView(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          _filtre == null
+                              ? 'Aucune échéance.\nAppuyez sur « + Échéance » pour en ajouter une.'
+                              : 'Aucune échéance « ${_filtre!.libelle} ».',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                    ),
-                  ])
+                    ],
+                  )
                 : ListView.separated(
                     padding: const EdgeInsets.only(bottom: 88),
                     itemCount: _echeances.length,
@@ -319,8 +331,11 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
     final type = _types[e.typeEcheanceId];
     final vehicule = _vehicule(e.vehiculeId);
     final lignes = [
-      ...decrireEcheance(e,
-          kmActuel: vehicule?.kilometrageActuel, aujourdhui: DateTime.now()),
+      ...decrireEcheance(
+        e,
+        kmActuel: vehicule?.kilometrageActuel,
+        aujourdhui: DateTime.now(),
+      ),
       if (_vehiculeId == null && _vehicules.length > 1 && vehicule != null)
         vehicule.nom,
     ];
@@ -328,9 +343,11 @@ class _EcheancesScreenState extends State<EcheancesScreen> {
       leading: CircleAvatar(
         backgroundColor: StatutBadge.couleur(e.statut).withOpacity(0.12),
         foregroundColor: StatutBadge.couleur(e.statut),
-        child: Icon(type?.estAdministrative ?? false
-            ? Icons.description_outlined
-            : Icons.build_outlined),
+        child: Icon(
+          type?.estAdministrative ?? false
+              ? Icons.description_outlined
+              : Icons.build_outlined,
+        ),
       ),
       title: Text(type?.libelle ?? 'Échéance'),
       subtitle: Text(lignes.join('\n')),

@@ -13,8 +13,9 @@ StatutEcheance calculerStatut({
   int? kmActuel,
   required DateTime aujourdhui,
 }) {
-  final jours =
-      dateEcheance == null ? null : joursEntre(aujourdhui, dateEcheance);
+  final jours = dateEcheance == null
+      ? null
+      : joursEntre(aujourdhui, dateEcheance);
   final kmRestants = (kmEcheance == null || kmActuel == null)
       ? null
       : kmEcheance - kmActuel;
@@ -95,10 +96,10 @@ List<String> decrireEcheance(
     final detail = faite
         ? ''
         : jours == 0
-            ? " · aujourd'hui"
-            : jours > 0
-                ? ' · dans $jours j'
-                : ' · dépassée de ${-jours} j';
+        ? " · aujourd'hui"
+        : jours > 0
+        ? ' · dans $jours j'
+        : ' · dépassée de ${-jours} j';
     lignes.add('Le ${formatDate(date)}$detail');
   }
 

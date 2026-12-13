@@ -23,8 +23,8 @@ class InterventionsScreen extends StatefulWidget {
 }
 
 class _InterventionsScreenState extends State<InterventionsScreen> {
-  late final Future<List<Intervention>> _chargement =
-      widget.repository.interventions(vehiculeId: widget.vehiculeId);
+  late final Future<List<Intervention>> _chargement = widget.repository
+      .interventions(vehiculeId: widget.vehiculeId);
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +43,7 @@ class _InterventionsScreenState extends State<InterventionsScreen> {
           if (liste.isEmpty) {
             return const _Vide();
           }
-          final total =
-              liste.fold<double>(0, (s, i) => s + (i.montant ?? 0));
+          final total = liste.fold<double>(0, (s, i) => s + (i.montant ?? 0));
           return ListView.separated(
             itemCount: liste.length + 1,
             separatorBuilder: (_, __) => const Divider(height: 1),
@@ -69,12 +68,13 @@ class _InterventionsScreenState extends State<InterventionsScreen> {
               return ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.build_outlined)),
                 title: Text(i.typeLibelle ?? 'Intervention'),
-                subtitle: Text([
-                  details.join(' · '),
-                  if (i.note != null) i.note!,
-                ].join('\n')),
+                subtitle: Text(
+                  [details.join(' · '), if (i.note != null) i.note!].join('\n'),
+                ),
                 isThreeLine: i.note != null,
-                trailing: i.montant == null ? null : Text(formatMontant(i.montant!)),
+                trailing: i.montant == null
+                    ? null
+                    : Text(formatMontant(i.montant!)),
               );
             },
           );
