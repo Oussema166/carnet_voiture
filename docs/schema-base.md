@@ -60,6 +60,7 @@ erDiagram
         TEXT vehiculeId FK
         TEXT typeDocument
         TEXT echeanceId FK
+        TEXT donneesExtraites "JSON OCR corrigé"
     }
 ```
 
@@ -79,6 +80,8 @@ autres tables (`ON DELETE CASCADE`).
 
 Le détail de chaque colonne est dans `lib/core/database/app_database.dart`
 (un commentaire à côté de chaque colonne indique les valeurs possibles).
+La version actuelle du schéma est **2**. La migration ajoute les données OCR
+corrigées aux documents existants sans supprimer leur contenu.
 
 ## Conventions (les mêmes pour tout le monde)
 

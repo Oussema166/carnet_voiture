@@ -1,5 +1,9 @@
+import 'dart:io';
+
+import 'package:carnet_voiture/core/database/app_database.dart';
 import 'package:carnet_voiture/core/database/tables.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../helpers/base_memoire.dart';
@@ -23,10 +27,14 @@ void main() {
   });
 
   test('les données initiales sont présentes', () async {
-    expect(firstIntValue(
-        await db.rawQuery('SELECT COUNT(*) FROM ${Tables.typeEcheance}')), 9);
-    expect(firstIntValue(
-        await db.rawQuery('SELECT COUNT(*) FROM ${Tables.contactUrgence}')), 4);
+    expect(
+        firstIntValue(
+            await db.rawQuery('SELECT COUNT(*) FROM ${Tables.typeEcheance}')),
+        9);
+    expect(
+        firstIntValue(
+            await db.rawQuery('SELECT COUNT(*) FROM ${Tables.contactUrgence}')),
+        4);
     final p = await db.query(Tables.parametres);
     expect(p.single['langue'], 'fr');
   });
@@ -66,5 +74,53 @@ void main() {
       }),
       throwsA(isA<DatabaseException>()),
     );
+  });
+
+  test('la migration v1 conserve les documents et ajoute les données OCR',
+      () async {
+    final path = p.join(
+      Directory.systemTemp.path,
+      'carnet-migration-${DateTime.now().microsecondsSinceEpoch}.db',
+    );
+    final oldDatabase = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (database, version) async {
+          await database.execute('CREATE TABLE Document (id TEXT PRIMARY KEY)');
+          await database.execute(
+            'CREATE TABLE Parametres (id INTEGER PRIMARY KEY, versionSchema INTEGER)',
+          );
+          await database.insert('Document', {'id': 'doc-1'});
+          await database.insert(
+            'Parametres',
+            {'id': 1, 'versionSchema': 1},
+          );
+        },
+      ),
+    );
+    await oldDatabase.close();
+
+    final migrated = await databaseFactoryFfi.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: AppDatabase.version,
+        onUpgrade: AppDatabase.options.onUpgrade,
+      ),
+    );
+    try {
+      expect((await migrated.query('Document')).single['id'], 'doc-1');
+      expect(
+        (await migrated.query('Document')).single['donneesExtraites'],
+        '{}',
+      );
+      expect(
+        (await migrated.query('Parametres')).single['versionSchema'],
+        AppDatabase.version,
+      );
+    } finally {
+      await migrated.close();
+      await databaseFactoryFfi.deleteDatabase(path);
+    }
   });
 }

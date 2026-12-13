@@ -1,7 +1,10 @@
 import 'package:carnet_voiture/features/vehicules/data/document_repository.dart';
+import 'package:carnet_voiture/features/vehicules/data/parametres_repository.dart';
 import 'package:carnet_voiture/features/vehicules/data/releve_repository.dart';
 import 'package:carnet_voiture/features/vehicules/data/vehicule_repository.dart';
 import 'package:carnet_voiture/features/vehicules/logic/enums.dart';
+import 'package:carnet_voiture/features/vehicules/models/document.dart';
+import 'package:carnet_voiture/features/vehicules/models/parametres.dart';
 import 'package:carnet_voiture/features/vehicules/models/releve_kilometrique.dart';
 import 'package:carnet_voiture/features/vehicules/services/image_compressor.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,12 +25,14 @@ void main() {
   late VehiculeRepository vehicles;
   late ReleveRepository readings;
   late DocumentRepository documents;
+  late ParametresRepository settings;
 
   setUp(() async {
     db = await ouvrirBaseDeTest();
     vehicles = VehiculeRepository(ouvrirBase: () async => db);
     readings = ReleveRepository(ouvrirBase: () async => db);
     documents = DocumentRepository(ouvrirBase: () async => db);
+    settings = ParametresRepository(ouvrirBase: () async => db);
   });
 
   tearDown(() async => db.close());
@@ -64,6 +69,28 @@ void main() {
     expect(await vehicles.vehiculeActif(), isNull);
   });
 
+  test('crée le véhicule et sa carte grise dans la même transaction', () async {
+    final vehicle = await vehicles.creer(
+      nom: 'Voiture scannée',
+      immatriculation: '456 TU 7890',
+      marque: 'Toyota',
+      modele: 'Yaris',
+      numeroChassis: '1HGCM82633A004352',
+      document: const DocumentDraft(
+        typeDocument: DocumentType.carteGrise,
+        titre: 'Carte grise',
+        cheminsFichiers: ['/tmp/carte-grise.jpg'],
+        donneesExtraites: {'marque': 'Toyota', 'modele': 'Yaris'},
+      ),
+    );
+
+    final savedDocument =
+        (await documents.documents(vehiculeId: vehicle.id)).single;
+    expect(savedDocument.typeDocument, DocumentType.carteGrise);
+    expect(savedDocument.cheminsFichiers, ['/tmp/carte-grise.jpg']);
+    expect(savedDocument.donneesExtraites['marque'], 'Toyota');
+  });
+
   test('normalise et impose l’unicité de l’immatriculation', () async {
     await vehicles.creer(
       nom: 'Première',
@@ -76,6 +103,37 @@ void main() {
       ),
       throwsA(isA<DatabaseException>()),
     );
+  });
+
+  test('refuse un VIN de 17 caractères contenant une lettre interdite',
+      () async {
+    expect(
+      () => vehicles.creer(
+        nom: 'VIN invalide',
+        immatriculation: 'VIN 1',
+        numeroChassis: '1HGCM82633I004352',
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('les paramètres sont enregistrés durablement sur la ligne unique',
+      () async {
+    const changed = ParametresVehicule(
+      langue: AppLanguage.ar,
+      theme: AppTheme.dark,
+      heureNotifications: '08:30',
+      verrouillagePin: '1234',
+    );
+
+    await settings.enregistrer(changed);
+    final stored = await settings.charger();
+
+    expect(stored.langue, AppLanguage.ar);
+    expect(stored.theme, AppTheme.dark);
+    expect(stored.heureNotifications, '08:30');
+    expect(stored.verrouillagePin, '1234');
+    expect(await db.query('Parametres'), hasLength(1));
   });
 
   test('relevé inférieur doit être confirmé', () async {
@@ -148,6 +206,10 @@ void main() {
       titre: 'Police',
       cheminsFichiers: ['/tmp/recto.jpg', '/tmp/verso.jpg'],
       dateExpiration: DateTime(2027, 12, 31),
+      donneesExtraites: const {
+        'immatriculation': '123 TU 4567',
+        'numeroPolice': 'AB-12345',
+      },
     );
     expect(
       (await documents.documents(
@@ -157,6 +219,13 @@ void main() {
           .single
           .cheminsFichiers,
       ['/tmp/recto.jpg', '/tmp/verso.jpg'],
+    );
+    expect(
+      (await documents.document(document.id))!.donneesExtraites,
+      const {
+        'immatriculation': '123 TU 4567',
+        'numeroPolice': 'AB-12345',
+      },
     );
     await documents.modifier(
       document.copyWithDetails(
@@ -170,6 +239,7 @@ void main() {
     expect(updated?.typeDocument, DocumentType.carteGrise);
     expect(updated?.dateExpiration, isNull);
     expect(updated?.cheminsFichiers, ['/tmp/recto.jpg', '/tmp/verso.jpg']);
+    expect(updated?.donneesExtraites, document.donneesExtraites);
     expect(
       await documents.documents(
         vehiculeId: vehicle.id,

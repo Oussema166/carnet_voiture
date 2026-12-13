@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:carnet_voiture/main.dart';
 
 import '../../../core/localization/app_strings.dart';
@@ -19,6 +20,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ParametresVehicule _settings = const ParametresVehicule();
   final _pin = TextEditingController();
   bool _loaded = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _pin.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -37,6 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final pin = _pin.text.trim();
     final settings = ParametresVehicule(
       langue: _settings.langue,
@@ -46,9 +55,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       vehiculeActifId: _settings.vehiculeActifId,
       versionSchema: _settings.versionSchema,
     );
-    await _repository.enregistrer(settings);
-    widget.onChanged?.call(settings);
-    CarnetApp.appKey.currentState?.applySettings(settings);
+    setState(() => _saving = true);
+    try {
+      await _repository.enregistrer(settings);
+      if (!mounted) return;
+      widget.onChanged?.call(settings);
+      CarnetApp.appKey.currentState?.applySettings(settings);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.of(context).t('settings_saved'))),
+      );
+    } on DatabaseException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppStrings.of(context).t('save_error'))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _pickNotificationTime() async {
@@ -153,7 +177,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          FilledButton(onPressed: _save, child: Text(strings.t('save'))),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(strings.t('save')),
+          ),
         ],
       ),
     );

@@ -7,13 +7,17 @@ import '../../../core/localization/app_strings.dart';
 import '../../entretien/data/entretien_repository.dart';
 import '../../entretien/models/echeance.dart';
 import '../../entretien/models/type_echeance.dart';
+import '../data/document_repository.dart';
 import '../data/releve_repository.dart';
 import '../data/vehicule_repository.dart';
 import '../logic/mileage_logic.dart';
+import '../logic/enums.dart';
+import '../models/document.dart';
 import '../models/vehicule.dart';
 import 'vehicle_form_screen.dart';
 import 'mileage_screen.dart';
 import 'document_gallery_screen.dart';
+import 'document_viewer_screen.dart';
 
 class VehicleDetailScreen extends StatefulWidget {
   const VehicleDetailScreen({super.key, required this.vehicleId});
@@ -27,6 +31,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   final _vehicles = VehiculeRepository();
   final _readings = ReleveRepository();
   final _maintenance = EntretienRepository();
+  final _documents = DocumentRepository();
   final _targetKmController = TextEditingController();
   Vehicule? _vehicle;
   List<Echeance> _kilometerDeadlines = [];
@@ -34,6 +39,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   double _pace = 0;
   bool _loading = true;
   bool _loadFailed = false;
+  List<DocumentVehicule> _documentsList = [];
   DateTime? _estimatedDate;
   int? _estimatedTarget;
 
@@ -60,6 +66,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       final vehicle = await _vehicles.vehicule(widget.vehicleId);
       var deadlines = <Echeance>[];
       var types = <String, TypeEcheance>{};
+      var documents = <DocumentVehicule>[];
       if (vehicle != null) {
         final readings = await _readings.historique(vehicle.id);
         _pace = MileageLogic.paceKmPerDay(readings);
@@ -67,12 +74,14 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
         types = {
           for (final type in await _maintenance.typesEcheance()) type.id: type,
         };
+        documents = await _documents.documents(vehiculeId: vehicle.id);
       }
       if (!mounted) return;
       setState(() {
         _vehicle = vehicle;
         _kilometerDeadlines = deadlines;
         _deadlineTypes = types;
+        _documentsList = documents;
         _loading = false;
       });
     } on DatabaseException {
@@ -120,6 +129,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       );
       return;
     }
+
     final estimate = MileageLogic.estimateThresholdDate(
       currentKm: vehicle.kilometrageActuel,
       targetKm: target,
@@ -135,6 +145,63 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
       _estimatedDate = estimate;
       _estimatedTarget = target;
     });
+  }
+
+  Future<void> _editVehicle(Vehicule vehicle) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VehicleFormScreen(vehicle: vehicle),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  Future<void> _deleteVehicle(Vehicule vehicle) async {
+    final strings = AppStrings.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.t('delete_vehicle')),
+        content: Text(strings.t('delete_vehicle_warning')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(strings.t('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(strings.t('delete')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _vehicles.supprimer(vehicle.id);
+      if (mounted) navigator.pop();
+    } on DatabaseException {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(strings.t('save_error'))),
+        );
+      }
+    } on StateError {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(strings.t('vehicle_not_found'))),
+        );
+      }
+    } on FileSystemException {
+      if (mounted) {
+        navigator.pop();
+        messenger.showSnackBar(
+          SnackBar(content: Text(strings.t('vehicle_files_cleanup_warning'))),
+        );
+      }
+    }
   }
 
   @override
@@ -168,25 +235,117 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(vehicle.nom),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: strings.t('edit'),
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => VehicleFormScreen(vehicle: vehicle),
-                ),
-              );
-              await _load();
-            },
-          ),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (vehicle.photoChemin != null &&
+              File(vehicle.photoChemin!).existsSync())
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.file(
+                        File(vehicle.photoChemin!),
+                        fit: BoxFit.cover,
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: .72),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 14,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              vehicle.nom,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(color: Colors.white),
+                            ),
+                            Text(
+                              '${vehicle.marque ?? ''} ${vehicle.modele ?? ''}'
+                                  .trim(),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _detailChip(
+                    context,
+                    Icons.confirmation_number_outlined,
+                    vehicle.immatriculation,
+                  ),
+                  if (vehicle.numeroChassis != null)
+                    _detailChip(
+                        context, Icons.qr_code_2, vehicle.numeroChassis!),
+                  if (vehicle.annee != null)
+                    _detailChip(context, Icons.calendar_month_outlined,
+                        vehicle.annee.toString()),
+                  if (vehicle.carburant != null)
+                    _detailChip(context, Icons.local_gas_station_outlined,
+                        strings.t('fuel_${vehicle.carburant!.storage}')),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            strings.t('quick_access'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 118,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final type in const [
+                  DocumentType.carteGrise,
+                  DocumentType.assurance,
+                  DocumentType.visiteTechnique,
+                  DocumentType.vignette,
+                ])
+                  SizedBox(
+                    width: 150,
+                    child: _quickDocumentCard(context, type),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           Card(
             child: ListTile(
               leading: const Icon(Icons.speed),
@@ -371,66 +530,60 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               ),
             ),
           ),
-          Card(
-            child: ListTile(
-              leading: Icon(
-                Icons.delete_outline,
-                color: Theme.of(context).colorScheme.error,
-              ),
-              title: Text(AppStrings.of(context).t('delete')),
-              onTap: () async {
-                final navigator = Navigator.of(context);
-                final messenger = ScaffoldMessenger.of(context);
-                final deleteStrings = AppStrings.of(context);
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: Text(deleteStrings.t('delete_vehicle')),
-                    content: Text(
-                      deleteStrings.t('delete_vehicle_warning'),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(deleteStrings.t('cancel')),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(deleteStrings.t('delete')),
-                      ),
-                    ],
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _deleteVehicle(vehicle),
+                  icon: const Icon(Icons.delete_outline),
+                  label: Text(strings.t('delete')),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
                   ),
-                );
-                if (confirmed == true) {
-                  try {
-                    await _vehicles.supprimer(vehicle.id);
-                    if (mounted) navigator.pop();
-                  } on DatabaseException {
-                    if (mounted) {
-                      messenger.showSnackBar(
-                        SnackBar(content: Text(strings.t('save_error'))),
-                      );
-                    }
-                  } on StateError {
-                    if (mounted) {
-                      messenger.showSnackBar(
-                        SnackBar(content: Text(strings.t('vehicle_not_found'))),
-                      );
-                    }
-                  } on FileSystemException {
-                    if (mounted) {
-                      navigator.pop();
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            strings.t('vehicle_files_cleanup_warning'),
-                          ),
-                        ),
-                      );
-                    }
-                  }
-                }
-              },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => _editVehicle(vehicle),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(strings.t('edit')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+  Widget _detailChip(BuildContext context, IconData icon, String value) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: scheme.primary),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              style:
+                  const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
             ),
           ),
         ],
@@ -438,6 +591,103 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     );
   }
 
-  String _formatDate(DateTime date) =>
-      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  Widget _quickDocumentCard(BuildContext context, DocumentType type) {
+    final strings = AppStrings.of(context);
+    final matches =
+        _documentsList.where((item) => item.typeDocument == type).toList();
+    final document = matches.isEmpty ? null : matches.first;
+    final scheme = Theme.of(context).colorScheme;
+    final expiration = document?.dateExpiration;
+    var status = strings.t('missing_document');
+    var statusColor = scheme.outline;
+    if (expiration != null) {
+      final today = DateTime.now();
+      final days = DateTime(expiration.year, expiration.month, expiration.day)
+          .difference(DateTime(today.year, today.month, today.day))
+          .inDays;
+      if (days < 0) {
+        status = strings.t('expired');
+        statusColor = scheme.error;
+      } else if (days <= 30) {
+        status = strings.t('expires_soon');
+        statusColor = Colors.orange;
+      } else {
+        status = strings.t('up_to_date');
+        statusColor = Colors.green;
+      }
+    } else if (document != null) {
+      status = strings.t('up_to_date');
+      statusColor = Colors.green;
+    }
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsetsDirectional.only(end: 10),
+      child: InkWell(
+        onTap: document == null
+            ? () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        DocumentGalleryScreen(vehicleId: widget.vehicleId),
+                  ),
+                )
+            : () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DocumentViewerScreen(
+                      document: document,
+                      onReplace: (_) async => null,
+                    ),
+                  ),
+                );
+                await _load();
+              },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                document == null
+                    ? Icons.add_circle_outline
+                    : Icons.description_outlined,
+                color: document == null ? scheme.outline : scheme.primary,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                strings.t('doc_${type.storage}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const Spacer(),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: statusColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -28,6 +28,7 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
   late DocumentType _type;
   DateTime? _expiration;
   late List<String> _pages;
+  late Map<String, String> _metadata;
 
   @override
   void initState() {
@@ -36,6 +37,7 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
     _type = widget.document.typeDocument;
     _expiration = widget.document.dateExpiration;
     _pages = [...widget.document.cheminsFichiers];
+    _metadata = {...widget.document.donneesExtraites};
   }
 
   Future<void> _delete() async {
@@ -80,11 +82,25 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
   Future<void> _edit() async {
     final strings = AppStrings.of(context);
     final controller = TextEditingController(text: _title);
+    final plateController = TextEditingController(
+      text: _metadata['immatriculation'] ?? '',
+    );
+    final policyController = TextEditingController(
+      text: _metadata['numeroPolice'] ?? '',
+    );
+    final insurerController = TextEditingController(
+      text: _metadata['assureur'] ?? '',
+    );
     final formKey = GlobalKey<FormState>();
     var type = _type;
     var expiration = _expiration;
     final details = await showDialog<
-        ({String title, DocumentType type, DateTime? expiration})>(
+        ({
+          String title,
+          DocumentType type,
+          DateTime? expiration,
+          Map<String, String> metadata,
+        })>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -106,8 +122,27 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
                         : null,
                   ),
                   const SizedBox(height: 12),
+                  TextFormField(
+                    controller: plateController,
+                    decoration: InputDecoration(
+                      labelText: strings.t('plate'),
+                    ),
+                  ),
+                  TextFormField(
+                    controller: policyController,
+                    decoration: InputDecoration(
+                      labelText: strings.t('policy_number'),
+                    ),
+                  ),
+                  TextFormField(
+                    controller: insurerController,
+                    decoration: InputDecoration(
+                      labelText: strings.t('insurer'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   DropdownButtonFormField<DocumentType>(
-                    value: type,
+                    initialValue: type,
                     decoration: InputDecoration(
                       labelText: strings.t('document_type'),
                     ),
@@ -168,12 +203,26 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
             FilledButton(
               onPressed: () {
                 if (!formKey.currentState!.validate()) return;
+                final metadata = {..._metadata};
+                for (final entry in {
+                  'immatriculation': plateController.text,
+                  'numeroPolice': policyController.text,
+                  'assureur': insurerController.text,
+                }.entries) {
+                  final value = entry.value.trim();
+                  if (value.isEmpty) {
+                    metadata.remove(entry.key);
+                  } else {
+                    metadata[entry.key] = value;
+                  }
+                }
                 Navigator.pop(
                   dialogContext,
                   (
                     title: controller.text.trim(),
                     type: type,
                     expiration: expiration,
+                    metadata: metadata,
                   ),
                 );
               },
@@ -184,6 +233,9 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
       ),
     );
     controller.dispose();
+    plateController.dispose();
+    policyController.dispose();
+    insurerController.dispose();
     if (details != null) {
       try {
         await _repository.modifier(
@@ -191,6 +243,7 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
             title: details.title,
             type: details.type,
             expiration: details.expiration,
+            metadata: details.metadata,
           ),
         );
         if (mounted) {
@@ -198,6 +251,7 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
             _title = details.title;
             _type = details.type;
             _expiration = details.expiration;
+            _metadata = details.metadata;
           });
         }
       } on DatabaseException {
@@ -229,6 +283,48 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
     );
   }
 
+  Future<void> _showMetadata() async {
+    final strings = AppStrings.of(context);
+    final labels = {
+      'immatriculation': strings.t('plate'),
+      'numeroPolice': strings.t('policy_number'),
+      'assureur': strings.t('insurer'),
+      'numeroChassis': strings.t('chassis'),
+      'marque': strings.t('brand'),
+      'modele': strings.t('model'),
+      'annee': strings.t('year'),
+      'carburant': strings.t('fuel'),
+      'puissanceFiscale': strings.t('horsepower'),
+    };
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              strings.t('document_details'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            for (final entry in _metadata.entries)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(labels[entry.key] ?? entry.key),
+                subtitle: Text(
+                  entry.key == 'carburant'
+                      ? strings.t('fuel_${entry.value}')
+                      : entry.value,
+                ),
+              ),
+            if (_metadata.isEmpty) Text(strings.t('no_extracted_data')),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
@@ -239,6 +335,22 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
         foregroundColor: Colors.white,
         title: Text(_title),
         actions: [
+          if (_metadata.isNotEmpty)
+            IconButton(
+              onPressed: _showMetadata,
+              icon: const Icon(Icons.info_outline),
+              tooltip: strings.t('document_details'),
+            ),
+          IconButton(
+            onPressed: () async {
+              final updated = await widget.onReplace(_pages.length);
+              if (updated != null && mounted) {
+                setState(() => _pages.add(updated));
+              }
+            },
+            icon: const Icon(Icons.note_add_outlined),
+            tooltip: strings.t('add_page'),
+          ),
           IconButton(
             onPressed: _edit,
             icon: const Icon(Icons.edit_outlined),
@@ -265,9 +377,31 @@ class _DocumentViewerScreenState extends State<DocumentViewerScreen> {
       ),
       body: _pages.isEmpty
           ? Center(
-              child: Text(
-                strings.t('no_pages'),
-                style: const TextStyle(color: Colors.white),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.description_outlined,
+                    color: Colors.white70,
+                    size: 64,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    strings.t('no_pages'),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final updated = await widget.onReplace(0);
+                      if (updated != null && mounted) {
+                        setState(() => _pages.add(updated));
+                      }
+                    },
+                    icon: const Icon(Icons.add_a_photo_outlined),
+                    label: Text(strings.t('add_page')),
+                  ),
+                ],
               ),
             )
           : Stack(

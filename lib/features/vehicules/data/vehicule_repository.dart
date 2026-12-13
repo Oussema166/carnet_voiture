@@ -6,8 +6,10 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/database/tables.dart';
 import '../logic/enums.dart';
+import '../models/document.dart';
 import '../models/vehicule.dart';
 import '../services/image_compressor.dart';
+import '../services/vin_service.dart';
 
 class VehiculeRepository {
   VehiculeRepository({
@@ -59,18 +61,17 @@ class VehiculeRepository {
     int? puissanceFiscale,
     int kilometrageActuel = 0,
     String? photoChemin,
+    DocumentDraft? document,
   }) async {
-    final normalizedVin = numeroChassis?.trim().toUpperCase();
+    final normalizedVin = _texteOptionnel(numeroChassis)?.toUpperCase();
     if (nom.trim().isEmpty || immatriculation.trim().isEmpty) {
       throw ArgumentError('Le nom et l’immatriculation sont obligatoires.');
     }
     if (kilometrageActuel < 0) {
       throw ArgumentError('Le kilométrage ne peut pas être négatif.');
     }
-    if (normalizedVin != null &&
-        normalizedVin.isNotEmpty &&
-        normalizedVin.length != 17) {
-      throw ArgumentError('Le numéro de chassis doit contenir 17 caractères.');
+    if (normalizedVin != null && !VinService.validVin(normalizedVin)) {
+      throw ArgumentError('Le numéro de châssis doit être un VIN valide.');
     }
     final db = await _ouvrirBase();
     final vehicle = Vehicule(
@@ -88,6 +89,9 @@ class VehiculeRepository {
       archive: false,
       dateCreation: _maintenant(),
     );
+    if (document != null && document.titre.trim().isEmpty) {
+      throw ArgumentError('Le titre du document est obligatoire.');
+    }
     await db.transaction((txn) async {
       await txn.insert(Tables.vehicule, vehicle.toMap());
       await txn.insert(Tables.releveKilometrique, {
@@ -97,6 +101,21 @@ class VehiculeRepository {
         'kilometrage': kilometrageActuel,
         'source': 'manuel',
       });
+      if (document != null) {
+        await txn.insert(
+          Tables.document,
+          DocumentVehicule(
+            id: _uuid.v4(),
+            vehiculeId: vehicle.id,
+            typeDocument: document.typeDocument,
+            titre: document.titre.trim(),
+            cheminsFichiers: document.cheminsFichiers,
+            dateExpiration: document.dateExpiration,
+            dateAjout: _maintenant(),
+            donneesExtraites: document.donneesExtraites,
+          ).toMap(),
+        );
+      }
       final settings = await txn.query(
         Tables.parametres,
         where: 'id = 1',
@@ -140,14 +159,12 @@ class VehiculeRepository {
       );
 
   Future<Vehicule> modifier(Vehicule vehicle) async {
-    final normalizedVin = vehicle.numeroChassis?.trim().toUpperCase();
+    final normalizedVin = _texteOptionnel(vehicle.numeroChassis)?.toUpperCase();
     if (vehicle.nom.trim().isEmpty || vehicle.immatriculation.trim().isEmpty) {
       throw ArgumentError('Le nom et l’immatriculation sont obligatoires.');
     }
-    if (normalizedVin != null &&
-        normalizedVin.isNotEmpty &&
-        normalizedVin.length != 17) {
-      throw ArgumentError('Le numéro de chassis doit contenir 17 caractères.');
+    if (normalizedVin != null && !VinService.validVin(normalizedVin)) {
+      throw ArgumentError('Le numéro de châssis doit être un VIN valide.');
     }
     final db = await _ouvrirBase();
     if (vehicle.kilometrageActuel < 0) {
@@ -159,7 +176,7 @@ class VehiculeRepository {
       marque: _texteOptionnel(vehicle.marque),
       modele: _texteOptionnel(vehicle.modele),
       immatriculation: _normaliserImmatriculation(vehicle.immatriculation),
-      numeroChassis: _texteOptionnel(normalizedVin),
+      numeroChassis: normalizedVin,
       annee: vehicle.annee,
       carburant: vehicle.carburant,
       puissanceFiscale: vehicle.puissanceFiscale,

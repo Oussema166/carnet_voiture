@@ -2,6 +2,22 @@ import 'dart:convert';
 
 import '../logic/enums.dart';
 
+class DocumentDraft {
+  const DocumentDraft({
+    required this.typeDocument,
+    required this.titre,
+    required this.cheminsFichiers,
+    this.dateExpiration,
+    this.donneesExtraites = const {},
+  });
+
+  final DocumentType typeDocument;
+  final String titre;
+  final List<String> cheminsFichiers;
+  final DateTime? dateExpiration;
+  final Map<String, String> donneesExtraites;
+}
+
 class DocumentVehicule {
   const DocumentVehicule({
     required this.id,
@@ -10,6 +26,7 @@ class DocumentVehicule {
     required this.titre,
     required this.cheminsFichiers,
     required this.dateAjout,
+    this.donneesExtraites = const {},
     this.dateExpiration,
     this.echeanceId,
     this.urlCloud,
@@ -24,6 +41,7 @@ class DocumentVehicule {
   final String? echeanceId;
   final String? urlCloud;
   final DateTime dateAjout;
+  final Map<String, String> donneesExtraites;
 
   factory DocumentVehicule.fromMap(Map<String, Object?> m) => DocumentVehicule(
         id: m['id'] as String,
@@ -37,6 +55,7 @@ class DocumentVehicule {
         echeanceId: m['echeanceId'] as String?,
         urlCloud: m['urlCloud'] as String?,
         dateAjout: DateTime.parse(m['dateAjout'] as String),
+        donneesExtraites: _decodeMetadata(m['donneesExtraites'] as String?),
       );
 
   Map<String, Object?> toMap() => {
@@ -49,6 +68,7 @@ class DocumentVehicule {
         'echeanceId': echeanceId,
         'urlCloud': urlCloud,
         'dateAjout': dateAjout.toIso8601String(),
+        'donneesExtraites': jsonEncode(donneesExtraites),
       };
 
   DocumentVehicule copyWithPaths(List<String> paths) => DocumentVehicule(
@@ -61,6 +81,7 @@ class DocumentVehicule {
         echeanceId: echeanceId,
         urlCloud: urlCloud,
         dateAjout: dateAjout,
+        donneesExtraites: donneesExtraites,
       );
 
   DocumentVehicule copyWithTitle(String title) => DocumentVehicule(
@@ -73,12 +94,14 @@ class DocumentVehicule {
         echeanceId: echeanceId,
         urlCloud: urlCloud,
         dateAjout: dateAjout,
+        donneesExtraites: donneesExtraites,
       );
 
   DocumentVehicule copyWithDetails({
     required String title,
     required DocumentType type,
     required DateTime? expiration,
+    Map<String, String>? metadata,
   }) =>
       DocumentVehicule(
         id: id,
@@ -90,11 +113,21 @@ class DocumentVehicule {
         echeanceId: echeanceId,
         urlCloud: urlCloud,
         dateAjout: dateAjout,
+        donneesExtraites: metadata ?? donneesExtraites,
       );
 
   static DateTime? _parseDate(String? value) {
     if (value == null || value.isEmpty) return null;
     return DateTime.tryParse(value);
+  }
+
+  static Map<String, String> _decodeMetadata(String? value) {
+    if (value == null || value.isEmpty) return const {};
+    final decoded = jsonDecode(value);
+    if (decoded is! Map) return const {};
+    return decoded.map(
+      (key, value) => MapEntry(key.toString(), value.toString()),
+    );
   }
 
   static List<String> _decodePaths(String? value) {

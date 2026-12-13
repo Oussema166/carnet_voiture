@@ -52,13 +52,14 @@ sont fictives.
 
 **Étapes**
 
-1. Essayer un VIN trop court, puis un VIN valide avec le réseau désactivé.
+1. Essayer un VIN trop court, puis un VIN de 17 caractères contenant I, O ou
+   Q, puis un VIN valide avec le réseau désactivé.
 2. Saisir les champs à la main et enregistrer.
 
 **Résultat attendu**
 
-- Le VIN incomplet affiche une indication claire et empêche seulement
-  l'enregistrement d'un numéro de châssis mal formé.
+- Le VIN incomplet ou contenant I, O ou Q affiche une indication claire et
+  empêche seulement l'enregistrement d'un numéro de châssis mal formé.
 - L'indisponibilité de NHTSA affiche un message de saisie manuelle.
 - L'application ne se bloque pas et les données saisies sont enregistrées.
 

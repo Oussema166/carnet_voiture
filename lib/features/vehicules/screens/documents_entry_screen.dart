@@ -20,11 +20,20 @@ class _DocumentsEntryScreenState extends State<DocumentsEntryScreen> {
   @override
   void initState() {
     super.initState();
-    _activeVehicle = _vehicles.vehiculeActif();
+    _activeVehicle = _loadVehicle();
+  }
+
+  Future<Vehicule?> _loadVehicle() async {
+    final active = await _vehicles.vehiculeActif();
+    if (active != null && !active.archive) return active;
+    final vehicles = await _vehicles.vehicules(inclureArchives: true);
+    final available = vehicles.where((vehicle) => !vehicle.archive);
+    if (available.isNotEmpty) return available.first;
+    return vehicles.isEmpty ? null : vehicles.first;
   }
 
   Future<void> _reload() async {
-    setState(() => _activeVehicle = _vehicles.vehiculeActif());
+    setState(() => _activeVehicle = _loadVehicle());
     await _activeVehicle;
   }
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/localization/app_strings.dart';
@@ -192,13 +194,39 @@ class _VehiclesScreenState extends State<VehiclesScreen> {
                 const SizedBox(height: 8),
                 for (final vehicle in vehicles)
                   Card(
+                    clipBehavior: Clip.antiAlias,
                     child: ListTile(
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.directions_car_outlined),
+                      contentPadding: const EdgeInsets.all(12),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: SizedBox(
+                          width: 72,
+                          height: 72,
+                          child: vehicle.photoChemin != null &&
+                                  File(vehicle.photoChemin!).existsSync()
+                              ? Image.file(
+                                  File(vehicle.photoChemin!),
+                                  fit: BoxFit.cover,
+                                )
+                              : ColoredBox(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
+                                  child: Icon(
+                                    Icons.directions_car_outlined,
+                                    size: 34,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                        ),
                       ),
                       title: Text(vehicle.nom),
                       subtitle: Text(
-                        '${vehicle.marque ?? ''} ${vehicle.modele ?? ''}\n${vehicle.immatriculation}',
+                        '${vehicle.marque ?? ''} ${vehicle.modele ?? ''}\n'
+                        '${vehicle.immatriculation}'
+                        '${vehicle.annee == null ? '' : ' · ${vehicle.annee}'}'
+                        '\n${vehicle.kilometrageActuel} km',
                       ),
                       isThreeLine: true,
                       trailing: vehicle.archive
